@@ -1,6 +1,6 @@
-# UniSync — Unified Campus Case Management Platform
+# CampusCare — Unified Campus Case Management Platform
 
-UniSync is a centralized university support case-management platform built for the **ServiceNow Virtual Co-Innovation Day — Track 03: Joined-Up Case Management**.
+CampusCare is a centralized university support case-management platform built for the **ServiceNow Virtual Co-Innovation Day — Track 03: Joined-Up Case Management**.
 
 ## Project Objectives
 
@@ -30,7 +30,7 @@ UniSync is a centralized university support case-management platform built for t
 ## Repository Structure
 
 ```text
-unisync/
+campuscare/
 ├── README.md
 ├── .gitignore
 ├── .env.example

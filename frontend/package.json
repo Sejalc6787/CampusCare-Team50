@@ -1,8 +1,8 @@
 {
-  "name": "unisync-frontend",
+  "name": "campuscare-frontend",
   "version": "0.1.0",
   "private": true,
-  "description": "UniSync Frontend Web Application (Next.js App Router, React, TypeScript, Tailwind CSS, shadcn/ui)",
+  "description": "CampusCare Frontend Web Application (Next.js App Router, React, TypeScript, Tailwind CSS, shadcn/ui)",
   "scripts": {
     "dev": "next dev --port 3000",
     "build": "next build",

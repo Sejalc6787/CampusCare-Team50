@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'UniSync — Unified Campus Case Management',
+  title: 'CampusCare — Unified Campus Case Management',
   description:
     'Centralized university support case-management platform for joined-up student support across campus departments.',
 };

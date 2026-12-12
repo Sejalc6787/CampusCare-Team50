@@ -12,7 +12,7 @@ services:
     volumes:
       - unisync_postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-unisync} -d ${POSTGRES_DB:-unisync}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-campuscare} -d ${POSTGRES_DB:-unisync}"]
       interval: 10s
       timeout: 5s
       retries: 5

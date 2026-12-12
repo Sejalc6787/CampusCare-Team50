@@ -1,8 +1,8 @@
 {
-  "name": "unisync-monorepo",
+  "name": "campuscare-monorepo",
   "version": "0.1.0",
   "private": true,
-  "description": "UniSync — Unified Campus Case Management Platform (ServiceNow Virtual Co-Innovation Day, Track 03)",
+  "description": "CampusCare — Unified Campus Case Management Platform (ServiceNow Virtual Co-Innovation Day, Track 03)",
   "scripts": {
     "install:frontend": "npm --prefix frontend install",
     "install:backend": "npm --prefix backend install",

@@ -9,7 +9,9 @@ function startServer(): void {
     overdueTimer.unref();
   }
   const server = app.listen(appConfig.port, () => {
-    console.info(`[CampusCare Backend] Listening at http://localhost:${appConfig.port}${appConfig.apiPrefix}/health (${appConfig.nodeEnv})`);
+    console.info(
+      `[CampusCare Backend] Server running on http://localhost:${appConfig.port}${appConfig.apiPrefix}/health (${appConfig.nodeEnv})`,
+    );
 
     void checkDatabaseConnection().then((dbConnected) => {
       if (dbConnected) {
@@ -23,8 +25,11 @@ function startServer(): void {
   });
 
   const gracefulShutdown = async (signal: string) => {
-    console.info(`[CampusCare Backend] Received ${signal}; shutting down.`);
-    server.close(() => { void disconnectDatabase().then(() => process.exit(0)); });
+    console.info(`[CampusCare Backend] Received ${signal}. Shutting down gracefully...`);
+    server.close(async () => {
+      await disconnectDatabase();
+      process.exit(0);
+    });
   };
 
   process.on('SIGINT', () => {

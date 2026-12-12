@@ -32,7 +32,7 @@ export default function HomePage() {
     <main className="mx-auto flex min-h-screen max-w-4xl flex-col justify-center gap-8 px-6 py-16">
       <section className="space-y-4">
         <Badge variant="secondary">Track 03 · Joined-Up Case Management</Badge>
-        <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">UniSync</h1>
+        <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">CampusCare</h1>
         <p className="max-w-2xl text-base text-muted-foreground sm:text-lg">
           Unified Campus Case Management Platform. One parent case per student support journey,
           coordinated across university departments through linked child tasks.

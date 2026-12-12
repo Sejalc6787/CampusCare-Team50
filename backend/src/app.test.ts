@@ -24,6 +24,20 @@ describe('API foundation', () => {
     expect(result.success).toBe(false);
   });
 
+  it('accepts incoming backend environment names as aliases', () => {
+    const result = validateEnv({
+      DATABASE_URL: 'postgresql://example:example@localhost:5432/unisync?schema=public',
+      JWT_ACCESS_SECRET: 'a'.repeat(48),
+      JWT_REFRESH_SECRET: 'b'.repeat(48),
+      BACKEND_PORT: '4100',
+      JWT_ACCESS_EXPIRES_IN: '20m',
+      JWT_REFRESH_EXPIRES_IN: '14d',
+    });
+    expect(result.success).toBe(true);
+    if (result.success)
+      expect(result.data).toMatchObject({ PORT: 4100, JWT_ACCESS_TTL: '20m', REFRESH_TTL_DAYS: 14 });
+  });
+
   it('seeds the expected records idempotently', async (context) => {
     try { await prisma.$queryRaw`SELECT 1`; } catch { context.skip(); }
     await seedBase();

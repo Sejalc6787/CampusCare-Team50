@@ -1,10 +1,10 @@
 # 01 — Product Requirements Document (PRD)
 
-> **Status:** Placeholder — populate with the approved UniSync PRD before feature implementation.
+> **Status:** Placeholder — populate with the approved CampusCare PRD before feature implementation.
 
 ## 1. Executive Summary
 
-- **Product:** UniSync — Unified Campus Case Management Platform
+- **Product:** CampusCare — Unified Campus Case Management Platform
 - **Context:** ServiceNow Virtual Co-Innovation Day, Track 03: Joined-Up Case Management
 
 ## 2. Problem Statement

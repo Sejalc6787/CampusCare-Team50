@@ -29,8 +29,22 @@ export const envSchema = z.object({
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 });
 
+function normalizeEnv(values: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  const refreshDays = values.REFRESH_TTL_DAYS ??
+    (/^\d+d$/.test(values.JWT_REFRESH_EXPIRES_IN ?? '')
+      ? values.JWT_REFRESH_EXPIRES_IN?.slice(0, -1)
+      : undefined);
+
+  return {
+    ...values,
+    PORT: values.PORT ?? values.BACKEND_PORT,
+    JWT_ACCESS_TTL: values.JWT_ACCESS_TTL ?? values.JWT_ACCESS_EXPIRES_IN,
+    REFRESH_TTL_DAYS: refreshDays,
+  };
+}
+
 export function validateEnv(values: NodeJS.ProcessEnv) {
-  return envSchema.safeParse(values);
+  return envSchema.safeParse(normalizeEnv(values));
 }
 
 const parsedEnv = validateEnv(process.env);

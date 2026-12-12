@@ -3,7 +3,7 @@ import { env } from './env';
 
 export const appConfig = {
   apiPrefix: '/api/v1',
-  serviceName: 'unisync-backend',
+  serviceName: 'campuscare-backend',
   port: env.PORT,
   nodeEnv: env.NODE_ENV,
   cors: {
