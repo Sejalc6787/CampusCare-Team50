@@ -1,5 +1,5 @@
 // ==============================================================================
-// UniSync — Prisma Schema
+// CampusCare — Prisma Schema
 // ==============================================================================
 // Foundational PostgreSQL + Prisma Client configuration.
 // Full relational models (Users, Students, Departments, Cases, Tasks,

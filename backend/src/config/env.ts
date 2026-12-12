@@ -35,7 +35,7 @@ if (!parsedEnv.success) {
     .join('\n');
 
   console.error(
-    `[UniSync Backend] Environment validation failed. Check your .env file:\n${formattedErrors}`,
+    `[CampusCare Backend] Environment validation failed. Check your .env file:\n${formattedErrors}`,
   );
   process.exit(1);
 }

@@ -43,7 +43,7 @@ export function errorHandler(
         : 'An unexpected error occurred';
 
   if (env.NODE_ENV !== 'test') {
-    console.error('[UniSync Backend] Unhandled error:', err);
+    console.error('[CampusCare Backend] Unhandled error:', err);
   }
 
   return res.status(500).json({

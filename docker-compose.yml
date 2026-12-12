@@ -1,23 +1,23 @@
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: unisync-postgres
+    container_name: campuscare-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-unisync}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-unisync_dev_password}
-      POSTGRES_DB: ${POSTGRES_DB:-unisync}
+      POSTGRES_USER: ${POSTGRES_USER:-campuscare}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-campuscare_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-campuscare}
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
-      - unisync_postgres_data:/var/lib/postgresql/data
+      - campuscare_postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-unisync} -d ${POSTGRES_DB:-unisync}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-campuscare} -d ${POSTGRES_DB:-campuscare}"]
       interval: 10s
       timeout: 5s
       retries: 5
       start_period: 10s
 
 volumes:
-  unisync_postgres_data:
-    name: unisync_postgres_data
+  campuscare_postgres_data:
+    name: campuscare_postgres_data
