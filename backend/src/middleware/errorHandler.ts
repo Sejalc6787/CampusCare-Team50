@@ -16,6 +16,10 @@ export function errorHandler(
         code: 'VALIDATION_ERROR',
         message: 'Request validation failed',
         requestId: req.requestId,
+        details: err.issues.map((issue) => ({
+          field: issue.path.join('.') || ('keys' in issue ? issue.keys.join(', ') : ''),
+          message: issue.message,
+        })),
       },
     });
   }

@@ -7,7 +7,7 @@ import { randomUUID } from 'crypto';
 import { appConfig } from './config/app.config';
 import { errorHandler } from './middleware/errorHandler';
 import { notFoundHandler } from './middleware/notFound';
-import { apiV1Router } from './modules';
+import { apiV1Router } from './routes';
 
 export function createApp(): express.Express {
   const app = express();
@@ -17,6 +17,10 @@ export function createApp(): express.Express {
   app.use(cors(appConfig.cors));
   app.use(pinoHttp({
     level: process.env.LOG_LEVEL ?? 'info',
+    serializers: {
+      req: (req) => ({ id: req.id, method: req.method, url: req.url.split('?')[0] }),
+      res: (res) => ({ statusCode: res.statusCode }),
+    },
     genReqId: (req, res) => {
       const supplied = req.headers['x-request-id'];
       const requestId = typeof supplied === 'string' && /^[A-Za-z0-9._:-]{1,128}$/.test(supplied) ? supplied : randomUUID();

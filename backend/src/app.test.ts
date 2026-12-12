@@ -30,10 +30,16 @@ describe('API foundation', () => {
     await seedSampleCases();
     await seedBase();
     await seedSampleCases();
-    expect(await prisma.user.count()).toBe(12);
-    expect(await prisma.department.count()).toBe(5);
-    expect(await prisma.case.count()).toBe(3);
-    expect(await prisma.task.count()).toBe(3);
+    const seededCaseIds = [
+      '30000000-0000-4000-8000-000000000001',
+      '30000000-0000-4000-8000-000000000002',
+      '30000000-0000-4000-8000-000000000003',
+    ];
+    expect(await prisma.user.count({ where: { email: { endsWith: '@unisync.test' } } })).toBe(12);
+    expect(await prisma.department.count({ where: { code: { in: ['ACAD', 'COUNS', 'FIN', 'CAREER', 'WELF'] } } })).toBe(5);
+    expect(await prisma.supportCategory.count({ where: { name: { in: ['Academic', 'Financial', 'Wellbeing', 'Career', 'Welfare', 'Other'] } } })).toBe(6);
+    expect(await prisma.case.count({ where: { id: { in: seededCaseIds } } })).toBe(3);
+    expect(await prisma.task.count({ where: { caseId: seededCaseIds[1] } })).toBe(3);
     const seededCases = await prisma.case.findMany({ include: { student: { include: { user: true } } } });
     expect(seededCases.every((caseRecord) => caseRecord.student.user.role === 'STUDENT')).toBe(true);
   });

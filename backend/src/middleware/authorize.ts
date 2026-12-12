@@ -9,7 +9,7 @@ import { AppError } from '../utils/AppError';
 export function authorize(...allowedRoles: UserRole[]) {
   return (req: Request, _res: Response, next: NextFunction): void => {
     if (!req.user) {
-      next(new AppError('Authentication required', 401, 'UNAUTHORIZED'));
+      next(new AppError('Authentication required', 401, 'UNAUTHENTICATED'));
       return;
     }
 
