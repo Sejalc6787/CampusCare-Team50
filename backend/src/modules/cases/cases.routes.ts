@@ -1,29 +1,94 @@
 import { Router } from 'express';
-import type { Request } from 'express';
 import { authenticate } from '../../middleware/authenticate';
 import { authorize } from '../../middleware/authorize';
 import { validate } from '../../middleware/validate';
-import { asyncHandler } from '../../utils/asyncHandler';
-import { sendSuccess } from '../../utils/apiResponse';
+import { casesController } from './cases.controller';
 import * as s from './cases.schemas';
-import { casesService } from './cases.service';
 
-export const casesRouter=Router();
+export const casesRouter = Router();
 casesRouter.use(authenticate);
-const actor=(req:Request)=>req.user!;
-const ctx=(req:Request)=>({requestId:req.requestId});
-casesRouter.post('/',authorize('STUDENT'),validate({body:s.createCaseSchema}),asyncHandler(async(req,res)=>sendSuccess(res,await casesService.create(actor(req),req.body),201)));
-casesRouter.get('/mine',authorize('STUDENT'),validate({query:s.mineQuery}),asyncHandler(async(req,res)=>sendSuccess(res,await casesService.mine(actor(req),req.query))));
-casesRouter.get('/',authorize('COORDINATOR','SUPER_ADMIN'),validate({query:s.caseListQuery}),asyncHandler(async(req,res)=>sendSuccess(res,await casesService.list(actor(req),req.query))));
-casesRouter.get('/:id',validate({params:s.caseIdParams}),asyncHandler(async(req,res)=>sendSuccess(res,await casesService.get(actor(req),req.params.id))));
-casesRouter.patch('/:id/assign-coordinator',authorize('COORDINATOR','SUPER_ADMIN'),validate({params:s.caseIdParams,body:s.claimSchema}),asyncHandler(async(req,res)=>sendSuccess(res,await casesService.claim(actor(req),req.params.id,req.body.coordinatorId,ctx(req)))));
-casesRouter.post('/:id/reject',authorize('COORDINATOR','SUPER_ADMIN'),validate({params:s.caseIdParams,body:s.reasonSchema}),asyncHandler(async(req,res)=>sendSuccess(res,await casesService.action(actor(req),req.params.id,'reject',req.body,ctx(req)))));
-casesRouter.post('/:id/request-info',authorize('COORDINATOR','SUPER_ADMIN'),validate({params:s.caseIdParams,body:s.messageSchema}),asyncHandler(async(req,res)=>sendSuccess(res,await casesService.action(actor(req),req.params.id,'request-info',req.body,ctx(req)))));
-casesRouter.post('/:id/updates',authorize('COORDINATOR','SUPER_ADMIN'),validate({params:s.caseIdParams,body:s.updateSchema}),asyncHandler(async(req,res)=>sendSuccess(res,await casesService.action(actor(req),req.params.id,'updates',req.body,ctx(req)))));
-casesRouter.post('/:id/respond',authorize('STUDENT'),validate({params:s.caseIdParams,body:s.messageSchema}),asyncHandler(async(req,res)=>sendSuccess(res,await casesService.action(actor(req),req.params.id,'respond',req.body,ctx(req)))));
-casesRouter.post('/:id/departments',authorize('COORDINATOR','SUPER_ADMIN'),validate({params:s.caseIdParams,body:s.departmentSchema}),asyncHandler(async(req,res)=>sendSuccess(res,await casesService.action(actor(req),req.params.id,'add-department',req.body,ctx(req)))));
-casesRouter.delete('/:id/departments/:departmentId',authorize('COORDINATOR','SUPER_ADMIN'),validate({params:s.departmentParams}),asyncHandler(async(req,res)=>sendSuccess(res,await casesService.action(actor(req),req.params.id,'remove-department',req.params,ctx(req)))));
-casesRouter.post('/:id/follow-ups',authorize('STUDENT'),validate({params:s.caseIdParams,body:s.followUpSchema}),asyncHandler(async(req,res)=>sendSuccess(res,await casesService.createFollowUp(actor(req),req.params.id,req.body.message),201)));
-casesRouter.post('/:id/escalate',authorize('COORDINATOR','SUPER_ADMIN'),validate({params:s.caseIdParams,body:s.reasonSchema}),asyncHandler(async(req,res)=>sendSuccess(res,await casesService.levelAction(actor(req),req.params.id,'escalate',req.body,ctx(req)))));
-casesRouter.post('/:id/close',authorize('COORDINATOR','SUPER_ADMIN'),validate({params:s.caseIdParams,body:s.closeSchema}),asyncHandler(async(req,res)=>sendSuccess(res,await casesService.levelAction(actor(req),req.params.id,'close',req.body,ctx(req)))));
-casesRouter.post('/:id/reopen',authorize('COORDINATOR','SUPER_ADMIN'),validate({params:s.caseIdParams,body:s.reopenSchema}),asyncHandler(async(req,res)=>sendSuccess(res,await casesService.levelAction(actor(req),req.params.id,'reopen',req.body,ctx(req)))));
+casesRouter.post(
+  '/',
+  authorize('STUDENT'),
+  validate({ body: s.createCaseSchema }),
+  casesController.create,
+);
+casesRouter.get(
+  '/mine',
+  authorize('STUDENT'),
+  validate({ query: s.mineQuery }),
+  casesController.mine,
+);
+casesRouter.get(
+  '/',
+  authorize('COORDINATOR', 'SUPER_ADMIN'),
+  validate({ query: s.caseListQuery }),
+  casesController.list,
+);
+casesRouter.get('/:id', validate({ params: s.caseIdParams }), casesController.get);
+casesRouter.patch(
+  '/:id/assign-coordinator',
+  authorize('COORDINATOR', 'SUPER_ADMIN'),
+  validate({ params: s.caseIdParams, body: s.claimSchema }),
+  casesController.claim,
+);
+casesRouter.post(
+  '/:id/reject',
+  authorize('COORDINATOR', 'SUPER_ADMIN'),
+  validate({ params: s.caseIdParams, body: s.reasonSchema }),
+  casesController.reject,
+);
+casesRouter.post(
+  '/:id/request-info',
+  authorize('COORDINATOR', 'SUPER_ADMIN'),
+  validate({ params: s.caseIdParams, body: s.messageSchema }),
+  casesController.requestInfo,
+);
+casesRouter.post(
+  '/:id/updates',
+  authorize('COORDINATOR', 'SUPER_ADMIN'),
+  validate({ params: s.caseIdParams, body: s.updateSchema }),
+  casesController.update,
+);
+casesRouter.post(
+  '/:id/respond',
+  authorize('STUDENT'),
+  validate({ params: s.caseIdParams, body: s.responseSchema }),
+  casesController.respond,
+);
+casesRouter.post(
+  '/:id/departments',
+  authorize('COORDINATOR', 'SUPER_ADMIN'),
+  validate({ params: s.caseIdParams, body: s.departmentSchema }),
+  casesController.addDepartment,
+);
+casesRouter.delete(
+  '/:id/departments/:departmentId',
+  authorize('COORDINATOR', 'SUPER_ADMIN'),
+  validate({ params: s.departmentParams }),
+  casesController.removeDepartment,
+);
+casesRouter.post(
+  '/:id/follow-ups',
+  authorize('STUDENT'),
+  validate({ params: s.caseIdParams, body: s.followUpSchema }),
+  casesController.followUp,
+);
+casesRouter.post(
+  '/:id/escalate',
+  authorize('COORDINATOR', 'SUPER_ADMIN'),
+  validate({ params: s.caseIdParams, body: s.reasonSchema }),
+  casesController.escalate,
+);
+casesRouter.post(
+  '/:id/close',
+  authorize('COORDINATOR', 'SUPER_ADMIN'),
+  validate({ params: s.caseIdParams, body: s.closeSchema }),
+  casesController.close,
+);
+casesRouter.post(
+  '/:id/reopen',
+  authorize('COORDINATOR', 'SUPER_ADMIN'),
+  validate({ params: s.caseIdParams, body: s.reopenSchema }),
+  casesController.reopen,
+);
