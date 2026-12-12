@@ -2,6 +2,8 @@ import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
+import pinoHttp from 'pino-http';
+import { randomUUID } from 'crypto';
 import { appConfig } from './config/app.config';
 import { errorHandler } from './middleware/errorHandler';
 import { notFoundHandler } from './middleware/notFound';
@@ -13,10 +15,23 @@ export function createApp(): express.Express {
   // Security headers and cross-origin configuration
   app.use(helmet());
   app.use(cors(appConfig.cors));
+  app.use(pinoHttp({
+    level: process.env.LOG_LEVEL ?? 'info',
+    genReqId: (req, res) => {
+      const supplied = req.headers['x-request-id'];
+      const requestId = typeof supplied === 'string' && /^[A-Za-z0-9._:-]{1,128}$/.test(supplied) ? supplied : randomUUID();
+      res.setHeader('X-Request-Id', requestId);
+      return requestId;
+    },
+    redact: ['req.headers.authorization', 'req.headers.cookie'],
+  }));
+  app.use((req, _res, next) => {
+    req.requestId = String((req as express.Request & { id?: string }).id ?? randomUUID());
+    next();
+  });
 
   // Request parsing middleware
-  app.use(express.json({ limit: '1mb' }));
-  app.use(express.urlencoded({ extended: true }));
+  app.use(express.json({ limit: '100kb' }));
   app.use(cookieParser());
 
   // Versioned REST API routes

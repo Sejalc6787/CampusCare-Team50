@@ -1,3 +1,7 @@
+import { UserRole } from '@prisma/client';
+
+export { UserRole, CaseStatus, TaskStatus, Priority } from '@prisma/client';
+
 export const USER_ROLES = [
   'STUDENT',
   'COORDINATOR',
@@ -5,13 +9,10 @@ export const USER_ROLES = [
   'SUPER_ADMIN',
 ] as const;
 
-export type UserRole = (typeof USER_ROLES)[number];
-
 export interface AuthenticatedUser {
   id: string;
-  email: string;
   role: UserRole;
-  departmentId?: string | null;
+  departmentIds: string[];
 }
 
 export interface ApiSuccessResponse<T> {
@@ -21,11 +22,10 @@ export interface ApiSuccessResponse<T> {
 }
 
 export interface ApiErrorResponse {
-  success: false;
   error: {
     code: string;
     message: string;
-    details?: unknown;
+    requestId: string;
   };
 }
 
@@ -34,6 +34,7 @@ declare global {
   namespace Express {
     interface Request {
       user?: AuthenticatedUser;
+      requestId: string;
     }
   }
 }

@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { appConfig } from '../config/app.config';
-import { checkDatabaseConnection } from '../config/database';
+import { prisma, checkDatabaseConnection } from '../config/database';
 import { sendSuccess } from '../utils/apiResponse';
 
 export const apiV1Router = Router();
@@ -17,6 +17,15 @@ apiV1Router.get('/health', async (_req, res, next) => {
       uptimeSeconds: Math.round(process.uptime()),
       timestamp: new Date().toISOString(),
     });
+  } catch (error) {
+    next(error);
+  }
+});
+
+apiV1Router.get('/ready', async (_req, res, next) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    sendSuccess(res, { status: 'ready' });
   } catch (error) {
     next(error);
   }

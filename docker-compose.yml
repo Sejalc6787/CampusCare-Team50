@@ -4,8 +4,8 @@ services:
     container_name: unisync-postgres
     restart: unless-stopped
     environment:
-      POSTGRES_USER: ${POSTGRES_USER:-unisync}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-unisync_dev_password}
+      POSTGRES_USER: ${POSTGRES_USER:-campuscare}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-campuscare_dev_password}
       POSTGRES_DB: ${POSTGRES_DB:-unisync}
     ports:
       - "${POSTGRES_PORT:-5432}:5432"

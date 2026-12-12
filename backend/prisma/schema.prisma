@@ -1,12 +1,3 @@
-// ==============================================================================
-// UniSync — Prisma Schema
-// ==============================================================================
-// Foundational PostgreSQL + Prisma Client configuration.
-// Full relational models (Users, Students, Departments, Cases, Tasks,
-// Notifications, Activity, Audit Logs, Sessions) will be defined in the
-// schema implementation phase based on docs/07-Backend-Schema.md.
-// ==============================================================================
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -14,4 +5,381 @@ generator client {
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  STUDENT
+  COORDINATOR
+  DEPARTMENT_STAFF
+  SUPER_ADMIN
+}
+
+enum CaseStatus {
+  SUBMITTED
+  UNDER_REVIEW
+  WAITING_FOR_STUDENT
+  WAITING_FOR_DEPARTMENT
+  ASSIGNED
+  IN_PROGRESS
+  READY_TO_CLOSE
+  REJECTED
+  CLOSED
+  REOPENED
+}
+
+enum TaskStatus {
+  PENDING
+  ASSIGNED
+  IN_PROGRESS
+  WAITING_FOR_INFORMATION
+  COMPLETED
+  CANCELLED
+  WAIVED
+}
+
+enum Priority {
+  LOW
+  NORMAL
+  HIGH
+  URGENT
+}
+
+enum MessageType {
+  UPDATE
+  INFO_REQUEST
+  REPLY
+}
+
+enum NoteVisibility {
+  STUDENT_VISIBLE
+  CASE_TEAM_INTERNAL
+  DEPARTMENT_INTERNAL
+  RESTRICTED
+}
+
+enum Audience {
+  STUDENT
+  CASE_TEAM
+  DEPARTMENT
+}
+
+enum FollowUpStatus {
+  OPEN
+  HANDLED
+}
+
+enum NotificationType {
+  CASE_SUBMITTED
+  COORDINATOR_ASSIGNED
+  TASK_ASSIGNED
+  TASK_CLAIMED
+  TASK_STATUS_CHANGED
+  TASK_COMPLETED
+  TASK_NEEDS_INFO
+  TASK_INFO_ANSWERED
+  CASE_UPDATE
+  INFO_REQUESTED
+  STUDENT_RESPONDED
+  FOLLOW_UP_SUBMITTED
+  CASE_READY_TO_CLOSE
+  TASK_OVERDUE
+  CASE_ESCALATED
+  CASE_CLOSED
+  CASE_REOPENED
+}
+
+enum CoordinatorScopeType {
+  UNIVERSITY
+  DEPARTMENT
+}
+
+model User {
+  id                String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email             String             @unique @db.VarChar(255)
+  passwordHash      String             @map("password_hash") @db.Text
+  firstName         String             @map("first_name") @db.VarChar(100)
+  lastName          String             @map("last_name") @db.VarChar(100)
+  role              UserRole
+  isActive          Boolean            @default(true) @map("is_active")
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime           @updatedAt @map("updated_at") @db.Timestamptz
+  student           Student?
+  memberships       DepartmentMember[]
+  coordinatedCases  Case[]             @relation("CoordinatorCases")
+  assignedTasks     Task[]             @relation("TaskAssignee")
+  notes             TaskNote[]
+  messages          CaseMessage[]
+  refreshSessions   RefreshSession[]
+  coordinatorScopes CoordinatorScope[]
+  activityLogs      ActivityLog[]
+  auditLogs         AuditLog[]
+  notifications     Notification[]
+  followUps         FollowUp[]
+
+  @@map("users")
+}
+
+model Student {
+  id            String  @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId        String  @unique @map("user_id") @db.Uuid
+  studentNumber String  @unique @map("student_number") @db.VarChar(50)
+  phone         String? @db.VarChar(30)
+  user          User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cases         Case[]
+
+  @@map("students")
+}
+
+model Department {
+  id              String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  code            String             @unique @db.VarChar(30)
+  name            String             @unique @db.VarChar(150)
+  description     String?            @db.Text
+  isSensitive     Boolean            @default(false) @map("is_sensitive")
+  isActive        Boolean            @default(true) @map("is_active")
+  createdAt       DateTime           @default(now()) @map("created_at") @db.Timestamptz
+  members         DepartmentMember[]
+  caseDepartments CaseDepartment[]
+  tasks           Task[]
+  scopes          CoordinatorScope[]
+
+  @@map("departments")
+}
+
+model DepartmentMember {
+  userId       String     @map("user_id") @db.Uuid
+  departmentId String     @map("department_id") @db.Uuid
+  isActive     Boolean    @default(true) @map("is_active")
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  department   Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+
+  @@id([userId, departmentId])
+  @@map("department_members")
+}
+
+model SupportCategory {
+  id       String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name     String         @unique @db.VarChar(100)
+  isActive Boolean        @default(true) @map("is_active")
+  cases    CaseCategory[]
+
+  @@map("support_categories")
+}
+
+model Case {
+  id                     String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  caseNumber             String           @unique @default(dbgenerated("'CASE-' || nextval('case_number_seq')")) @map("case_number") @db.VarChar(30)
+  studentId              String           @map("student_id") @db.Uuid
+  coordinatorId          String?          @map("coordinator_id") @db.Uuid
+  previousCaseId         String?          @map("previous_case_id") @db.Uuid
+  summary                String           @db.VarChar(200)
+  description            String?          @db.Text
+  status                 CaseStatus       @default(SUBMITTED)
+  priority               Priority         @default(NORMAL)
+  preferredContactMethod String?          @map("preferred_contact_method") @db.VarChar(50)
+  consent                Boolean          @default(false)
+  isEscalated            Boolean          @default(false) @map("is_escalated")
+  escalatedAt            DateTime?        @map("escalated_at") @db.Timestamptz
+  escalationReason       String?          @map("escalation_reason") @db.Text
+  rejectionReason        String?          @map("rejection_reason") @db.Text
+  closingSummary         String?          @map("closing_summary") @db.Text
+  createdAt              DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt              DateTime         @updatedAt @map("updated_at") @db.Timestamptz
+  closedAt               DateTime?        @map("closed_at") @db.Timestamptz
+  student                Student          @relation(fields: [studentId], references: [id])
+  coordinator            User?            @relation("CoordinatorCases", fields: [coordinatorId], references: [id])
+  previousCase           Case?            @relation("PreviousCase", fields: [previousCaseId], references: [id])
+  nextCases              Case[]           @relation("PreviousCase")
+  categories             CaseCategory[]
+  departments            CaseDepartment[]
+  tasks                  Task[]
+  notes                  TaskNote[]
+  messages               CaseMessage[]
+  followUps              FollowUp[]
+  activityLogs           ActivityLog[]
+  notifications          Notification[]
+  auditLogs              AuditLog[]
+
+  @@index([studentId, createdAt])
+  @@index([status, createdAt])
+  @@index([coordinatorId, status])
+  @@map("cases")
+}
+
+model CaseCategory {
+  caseId     String          @map("case_id") @db.Uuid
+  categoryId String          @map("category_id") @db.Uuid
+  case       Case            @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  category   SupportCategory @relation(fields: [categoryId], references: [id])
+
+  @@id([caseId, categoryId])
+  @@map("case_categories")
+}
+
+model CaseDepartment {
+  caseId       String     @map("case_id") @db.Uuid
+  departmentId String     @map("department_id") @db.Uuid
+  addedAt      DateTime   @default(now()) @map("added_at") @db.Timestamptz
+  case         Case       @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  department   Department @relation(fields: [departmentId], references: [id])
+
+  @@id([caseId, departmentId])
+  @@map("case_departments")
+}
+
+model Task {
+  id                String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  taskNumber        String         @unique @default(dbgenerated("'TASK-' || nextval('task_number_seq')")) @map("task_number") @db.VarChar(30)
+  caseId            String         @map("case_id") @db.Uuid
+  departmentId      String         @map("department_id") @db.Uuid
+  assigneeId        String?        @map("assignee_id") @db.Uuid
+  title             String         @db.VarChar(200)
+  instructions      String?        @db.Text
+  completionSummary String?        @map("completion_summary") @db.Text
+  statusReason      String?        @map("status_reason") @db.Text
+  status            TaskStatus     @default(PENDING)
+  priority          Priority       @default(NORMAL)
+  dueAt             DateTime?      @map("due_at") @db.Timestamptz
+  createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt         DateTime       @updatedAt @map("updated_at") @db.Timestamptz
+  completedAt       DateTime?      @map("completed_at") @db.Timestamptz
+  case              Case           @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  department        Department     @relation(fields: [departmentId], references: [id])
+  assignee          User?          @relation("TaskAssignee", fields: [assigneeId], references: [id])
+  notes             TaskNote[]
+  activityLogs      ActivityLog[]
+  notifications     Notification[]
+  auditLogs         AuditLog[]
+
+  @@index([caseId])
+  @@index([departmentId, status, dueAt])
+  @@index([assigneeId, status])
+  @@map("tasks")
+}
+
+model TaskNote {
+  id         String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  caseId     String         @map("case_id") @db.Uuid
+  taskId     String         @map("task_id") @db.Uuid
+  authorId   String         @map("author_id") @db.Uuid
+  content    String         @db.Text
+  visibility NoteVisibility
+  createdAt  DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  case       Case           @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  task       Task           @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  author     User           @relation(fields: [authorId], references: [id])
+
+  @@index([caseId, createdAt])
+  @@index([taskId, createdAt])
+  @@map("task_notes")
+}
+
+model CaseMessage {
+  id          String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  caseId      String      @map("case_id") @db.Uuid
+  senderId    String      @map("sender_id") @db.Uuid
+  messageType MessageType @map("message_type")
+  body        String      @db.Text
+  createdAt   DateTime    @default(now()) @map("created_at") @db.Timestamptz
+  case        Case        @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  sender      User        @relation(fields: [senderId], references: [id])
+
+  @@index([caseId, createdAt])
+  @@map("case_messages")
+}
+
+model FollowUp {
+  id        String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  caseId    String         @map("case_id") @db.Uuid
+  studentId String         @map("student_id") @db.Uuid
+  message   String         @db.Text
+  status    FollowUpStatus @default(OPEN)
+  createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz
+  handledAt DateTime?      @map("handled_at") @db.Timestamptz
+  case      Case           @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  student   User           @relation(fields: [studentId], references: [id])
+
+  @@index([caseId, status])
+  @@map("follow_ups")
+}
+
+model ActivityLog {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  caseId    String   @map("case_id") @db.Uuid
+  taskId    String?  @map("task_id") @db.Uuid
+  actorId   String?  @map("actor_id") @db.Uuid
+  eventType String   @map("event_type") @db.VarChar(80)
+  audience  Audience
+  metadata  Json     @default("{}") @db.JsonB
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  case      Case     @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  task      Task?    @relation(fields: [taskId], references: [id], onDelete: SetNull)
+  actor     User?    @relation(fields: [actorId], references: [id])
+
+  @@index([caseId, createdAt])
+  @@map("activity_logs")
+}
+
+model Notification {
+  id          String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  recipientId String           @map("recipient_id") @db.Uuid
+  caseId      String?          @map("case_id") @db.Uuid
+  taskId      String?          @map("task_id") @db.Uuid
+  type        NotificationType
+  title       String           @db.VarChar(200)
+  body        String           @db.Text
+  readAt      DateTime?        @map("read_at") @db.Timestamptz
+  createdAt   DateTime         @default(now()) @map("created_at") @db.Timestamptz
+  recipient   User             @relation(fields: [recipientId], references: [id], onDelete: Cascade)
+  case        Case?            @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  task        Task?            @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@index([recipientId, readAt, createdAt])
+  @@map("notifications")
+}
+
+model AuditLog {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  actorId   String?  @map("actor_id") @db.Uuid
+  caseId    String?  @map("case_id") @db.Uuid
+  taskId    String?  @map("task_id") @db.Uuid
+  eventType String   @map("event_type") @db.VarChar(80)
+  metadata  Json     @default("{}") @db.JsonB
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  actor     User?    @relation(fields: [actorId], references: [id])
+  case      Case?    @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  task      Task?    @relation(fields: [taskId], references: [id], onDelete: Cascade)
+
+  @@index([createdAt])
+  @@index([caseId, createdAt])
+  @@map("audit_logs")
+}
+
+model RefreshSession {
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  tokenHash  String    @unique @map("token_hash") @db.Text
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz
+  revokedAt  DateTime? @map("revoked_at") @db.Timestamptz
+  replacedBy String?   @map("replaced_by") @db.Uuid
+  userAgent  String?   @map("user_agent") @db.Text
+  ip         String?   @db.VarChar(45)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+  @@map("refresh_sessions")
+}
+
+model CoordinatorScope {
+  id           String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId       String               @map("user_id") @db.Uuid
+  scopeType    CoordinatorScopeType @map("scope_type")
+  departmentId String?              @map("department_id") @db.Uuid
+  user         User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  department   Department?          @relation(fields: [departmentId], references: [id])
+
+  @@unique([userId, scopeType, departmentId])
+  @@map("coordinator_scopes")
 }

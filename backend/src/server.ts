@@ -4,27 +4,22 @@ import { checkDatabaseConnection, disconnectDatabase } from './config/database';
 
 function startServer(): void {
   const server = app.listen(appConfig.port, () => {
-    console.info(
-      `[UniSync Backend] Server running on http://localhost:${appConfig.port}${appConfig.apiPrefix}/health (${appConfig.nodeEnv})`,
-    );
+    console.info(`[CampusCare Backend] Listening at http://localhost:${appConfig.port}${appConfig.apiPrefix}/health (${appConfig.nodeEnv})`);
 
     void checkDatabaseConnection().then((dbConnected) => {
       if (dbConnected) {
-        console.info('[UniSync Backend] PostgreSQL connection verified.');
+        console.info('[CampusCare Backend] PostgreSQL connection verified.');
       } else {
         console.warn(
-          '[UniSync Backend] PostgreSQL is not reachable yet. Start Docker Compose (`npm run db:up`) and verify DATABASE_URL.',
+          '[CampusCare Backend] PostgreSQL is not reachable yet. Start Docker Compose (`npm run db:up`) and verify DATABASE_URL.',
         );
       }
     });
   });
 
   const gracefulShutdown = async (signal: string) => {
-    console.info(`[UniSync Backend] Received ${signal}. Shutting down gracefully...`);
-    server.close(async () => {
-      await disconnectDatabase();
-      process.exit(0);
-    });
+    console.info(`[CampusCare Backend] Received ${signal}; shutting down.`);
+    server.close(() => { void disconnectDatabase().then(() => process.exit(0)); });
   };
 
   process.on('SIGINT', () => {

@@ -6,31 +6,26 @@ import { AppError } from '../utils/AppError';
 
 export function errorHandler(
   err: unknown,
-  _req: Request,
+  req: Request,
   res: Response<ApiErrorResponse>,
   _next: NextFunction,
 ): Response<ApiErrorResponse> {
   if (err instanceof ZodError) {
     return res.status(400).json({
-      success: false,
       error: {
         code: 'VALIDATION_ERROR',
         message: 'Request validation failed',
-        details: err.issues.map((issue) => ({
-          path: issue.path.join('.'),
-          message: issue.message,
-        })),
+        requestId: req.requestId,
       },
     });
   }
 
   if (err instanceof AppError) {
     return res.status(err.statusCode).json({
-      success: false,
       error: {
         code: err.code,
         message: err.message,
-        ...(err.details !== undefined ? { details: err.details } : {}),
+        requestId: req.requestId,
       },
     });
   }
@@ -43,14 +38,14 @@ export function errorHandler(
         : 'An unexpected error occurred';
 
   if (env.NODE_ENV !== 'test') {
-    console.error('[UniSync Backend] Unhandled error:', err);
+    console.error('[CampusCare Backend] Unhandled error');
   }
 
   return res.status(500).json({
-    success: false,
     error: {
-      code: 'INTERNAL_SERVER_ERROR',
+      code: 'INTERNAL',
       message: unexpectedMessage,
+      requestId: req.requestId,
     },
   });
 }
