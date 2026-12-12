@@ -11,7 +11,7 @@ const context = (req: Request) => ({ requestId: req.requestId });
 
 export const casesController = {
   create: controller(async (req, res) =>
-    sendSuccess(res, await casesService.create(actor(req), req.body), 201),
+    sendSuccess(res, await casesService.create(actor(req), req.body, req.requestId), 201),
   ),
   mine: controller(async (req, res) =>
     sendSuccess(res, await casesService.mine(actor(req), req.query)),

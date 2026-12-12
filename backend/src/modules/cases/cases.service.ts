@@ -214,7 +214,7 @@ function dto(c: any, actor: Actor, policyContext?: CaseAccessContext) {
   };
 }
 export const casesService = {
-  async create(actor: Actor, input: any) {
+  async create(actor: Actor, input: any, requestId: string) {
     return prisma.$transaction(async (tx) => {
       if (actor.role !== 'STUDENT') throw new AppError('Forbidden', 403, 'FORBIDDEN');
       const student = await tx.student.findUnique({ where: { userId: actor.id } });
@@ -257,6 +257,15 @@ export const casesService = {
           audience: Audience.STUDENT,
           metadata: { caseNumber: c.caseNumber },
         },
+      });
+      await auditService.record(tx, {
+        actorId: actor.id,
+        actorRole: actor.role,
+        action: 'CASE_SUBMITTED',
+        resourceType: 'CASE',
+        resourceId: c.id,
+        requestId,
+        after: { caseNumber: c.caseNumber, status: c.status },
       });
       const coords = await casesRepository.listCoordinatorIds(tx);
       await createForUsers(

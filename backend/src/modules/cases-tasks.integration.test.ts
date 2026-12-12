@@ -823,6 +823,11 @@ describe('Cases and tasks API integration', () => {
       .patch(`/api/v1/tasks/${academic.id}/status`)
       .set(bearer(academicAssignee.token))
       .send({ status: 'IN_PROGRESS' });
+    const spoofedDepartment = await request(app)
+      .patch(`/api/v1/tasks/${academic.id}/status`)
+      .set(bearer(academicAssignee.token))
+      .send({ status: 'IN_PROGRESS', departmentId: departments.FIN });
+    expect(spoofedDepartment.status).toBe(400);
     await request(app)
       .post(`/api/v1/tasks/${academic.id}/notes`)
       .set(bearer(academicAssignee.token))
@@ -1008,6 +1013,7 @@ describe('Cases and tasks API integration', () => {
       .set(bearer(firstStudent.token));
     expect(JSON.stringify(studentDto.body.data)).not.toContain('Academic tasks finished.');
     expect(JSON.stringify(studentDto.body.data)).not.toContain('Academic private note');
+    expect(JSON.stringify(studentDto.body.data)).not.toContain('Finance internal note');
     expect(JSON.stringify(studentDto.body.data)).not.toContain('notes');
     expect(
       (
@@ -1158,11 +1164,13 @@ describe('Cases and tasks API integration', () => {
     expect(forbiddenCreate.status).toBe(400);
     const selfPromotion = await request(app).patch(`/api/v1/admin/users/${admin.id}`).set(bearer(admin.token)).send({ role: 'COORDINATOR', reason: 'test demotion' });
     expect(selfPromotion.status).toBe(409);
+    const selfDeactivation = await request(app).patch(`/api/v1/admin/users/${admin.id}`).set(bearer(admin.token)).send({ is_active: false });
+    expect(selfDeactivation.status).toBe(409);
     const missingReason = await request(app).patch(`/api/v1/admin/users/${otherCoordinator.id}`).set(bearer(admin.token)).send({ role: 'DEPARTMENT_STAFF' });
     expect(missingReason.status).toBe(400);
     const roleChange = await request(app).patch(`/api/v1/admin/users/${otherCoordinator.id}`).set(bearer(admin.token)).send({ role: 'DEPARTMENT_STAFF', reason: 'Integration security test' });
     expect(roleChange.status).toBe(200);
-    expect(await prisma.auditLog.count({ where: { actorId: admin.id, eventType: 'USER_UPDATED', metadata: { path: ['resourceId'], equals: otherCoordinator.id } } })).toBeGreaterThan(0);
+    expect(await prisma.auditLog.count({ where: { actorId: admin.id, eventType: 'ROLE_CHANGED', metadata: { path: ['resourceId'], equals: otherCoordinator.id } } })).toBeGreaterThan(0);
     const deactivateTarget = await makeUser('DeactivatedByAdmin', 'DEPARTMENT_STAFF');
     await prisma.refreshSession.create({ data: { userId: deactivateTarget.id, tokenHash: `test-${unique}-refresh-hash`, expiresAt: new Date(Date.now() + 3600000) } });
     const deactivated = await request(app).patch(`/api/v1/admin/users/${deactivateTarget.id}`).set(bearer(admin.token)).send({ is_active: false });
@@ -1186,6 +1194,125 @@ describe('Cases and tasks API integration', () => {
     expect(first.created).toBeGreaterThanOrEqual(2);
     expect(second.created).toBe(0);
     expect(await prisma.notification.count({ where: { taskId: task.id, type: 'TASK_OVERDUE' } })).toBe(2);
+  });
+
+  it('covers admin audit/overview and scoped coordinator and department dashboard counts', async () => {
+    const beforeKpis = await request(app).get('/api/v1/analytics/coordinator-kpis').set(bearer(academicCoordinator.token));
+    expect(beforeKpis.status).toBe(200);
+    const academicCase = await postCase(firstStudent, `${prefix} dashboard academic`);
+    const careerCase = await postCase(firstStudent, `${prefix} dashboard career`);
+    const activeCase = await postCase(firstStudent, `${prefix} dashboard active`);
+    const waitingCase = await postCase(firstStudent, `${prefix} dashboard waiting`);
+    const readyCase = await postCase(firstStudent, `${prefix} dashboard ready`);
+    await prisma.caseDepartment.createMany({ data: [
+      { caseId: academicCase.id, departmentId: departments.ACAD },
+      { caseId: careerCase.id, departmentId: departments.CAREER },
+      { caseId: activeCase.id, departmentId: departments.ACAD },
+      { caseId: waitingCase.id, departmentId: departments.ACAD },
+      { caseId: readyCase.id, departmentId: departments.ACAD },
+    ] });
+    await prisma.case.update({where:{id:activeCase.id},data:{status:'IN_PROGRESS'}});
+    await prisma.case.update({where:{id:waitingCase.id},data:{status:'WAITING_FOR_STUDENT'}});
+    await prisma.case.update({where:{id:readyCase.id},data:{status:'READY_TO_CLOSE'}});
+    await prisma.task.create({data:{caseId:activeCase.id,departmentId:departments.ACAD,title:'Dashboard overdue task',dueAt:new Date(Date.now()-60000)}});
+    const scopedKpis = await request(app).get('/api/v1/analytics/coordinator-kpis').set(bearer(academicCoordinator.token));
+    expect(scopedKpis.status).toBe(200);
+    expect(scopedKpis.body.data.unassigned).toBe(beforeKpis.body.data.unassigned + 4);
+    expect(scopedKpis.body.data.inReview).toBe(beforeKpis.body.data.inReview + 1);
+    expect(scopedKpis.body.data.active).toBe(beforeKpis.body.data.active + 1);
+    expect(scopedKpis.body.data.waiting).toBe(beforeKpis.body.data.waiting + 1);
+    expect(scopedKpis.body.data.readyToClose).toBe(beforeKpis.body.data.readyToClose + 1);
+    expect(scopedKpis.body.data.overdue).toBe(beforeKpis.body.data.overdue + 1);
+    expect(Object.keys(scopedKpis.body.data).sort()).toEqual(['active','inReview','overdue','readyToClose','unassigned','waiting']);
+
+    const taskCase = await postCase();
+    await claim(taskCase.id);
+    const createdTasks = await createTasks(taskCase.id);
+    expect(createdTasks.status).toBe(201);
+    const academicTask = (createdTasks.body.data as Array<{id:string;department:{id:string}}>).find(t=>t.department.id===departments.ACAD)!;
+    const beforeTaskStats = await request(app).get('/api/v1/tasks/stats').set(bearer(staff.ACAD.token));
+    expect(beforeTaskStats.status).toBe(200);
+    await request(app).post(`/api/v1/tasks/${academicTask.id}/claim`).set(bearer(staff.ACAD.token)).send({});
+    await request(app).patch(`/api/v1/tasks/${academicTask.id}/status`).set(bearer(staff.ACAD.token)).send({status:'IN_PROGRESS'});
+    await prisma.task.update({where:{id:academicTask.id},data:{dueAt:new Date(Date.now()-60000)}});
+    const taskStats = await request(app).get('/api/v1/tasks/stats').set(bearer(staff.ACAD.token));
+    expect(taskStats.status).toBe(200);
+    expect(taskStats.body.data.assignedToMe).toBe(beforeTaskStats.body.data.assignedToMe + 1);
+    expect(taskStats.body.data.unassigned).toBe(beforeTaskStats.body.data.unassigned - 1);
+    expect(taskStats.body.data.inProgress).toBe(beforeTaskStats.body.data.inProgress + 1);
+    expect(taskStats.body.data.overdue).toBe(beforeTaskStats.body.data.overdue + 1);
+
+    await request(app).patch(`/api/v1/admin/users/${staff.CAREER.id}`).set(bearer(admin.token)).send({firstName:'AuditTargetUpdated'});
+    const from = new Date(Date.now()-60_000).toISOString();
+    const until = new Date(Date.now()+60_000).toISOString();
+    const logs = await request(app).get(`/api/v1/admin/audit-logs?actor=${admin.id}&action=USER_UPDATED&resourceType=USER&dateFrom=${encodeURIComponent(from)}&dateTo=${encodeURIComponent(until)}&page=1&limit=5`).set(bearer(admin.token));
+    expect(logs.status).toBe(200);
+    expect(logs.body.data).toMatchObject({page:1,limit:5});
+    expect(logs.body.data.items.some((entry:{eventType:string})=>entry.eventType==='USER_UPDATED')).toBe(true);
+    expect(await prisma.auditLog.count({where:{actorId:admin.id,eventType:'AUDIT_LOGS_VIEWED'}})).toBeGreaterThan(0);
+
+    const privateMarker = `PRIVATE_ANALYTICS_${unique}`;
+    const markerCase = await request(app).post('/api/v1/cases').set(bearer(firstStudent.token)).send({summary:privateMarker,description:`${privateMarker} description`,categoryIds:categories.slice(0,3),consent:true});
+    expect(markerCase.status).toBe(201);
+    caseIds.push(markerCase.body.data.id as string);
+    const overview = await request(app).get('/api/v1/admin/analytics/overview').set(bearer(admin.token));
+    expect(overview.status).toBe(200);
+    expect(overview.body.data).toHaveProperty('casesByStatus');
+    expect(overview.body.data).toHaveProperty('workloadByDepartment');
+    expect(overview.body.data.casesSubmittedPerDay).toHaveLength(30);
+    expect(JSON.stringify(overview.body.data)).not.toContain(privateMarker);
+    expect(JSON.stringify(overview.body.data)).not.toContain('description');
+    expect(JSON.stringify(overview.body.data)).not.toContain('notes');
+  });
+
+  it('runs the Prompt 5 demo statuses, privacy checks, close guard, notifications and audit trail', async () => {
+    const named = await prisma.supportCategory.findMany({where:{name:{in:['Academic','Financial','Wellbeing']}},select:{id:true}});
+    const response = await request(app).post('/api/v1/cases').set(bearer(firstStudent.token)).send({summary:`${prefix} Rahul live demo`,description:'Private demo details',categoryIds:named.map(x=>x.id),consent:true});
+    expect(response.status).toBe(201);
+    const caseId = response.body.data.id as string;
+    caseIds.push(caseId);
+    expect((await claim(caseId)).status).toBe(200);
+    const taskResponse = await createTasks(caseId);
+    expect(taskResponse.status).toBe(201);
+    const tasks = taskResponse.body.data as Array<{id:string;department:{id:string}}>;
+    const academic=tasks.find(t=>t.department.id===departments.ACAD)!;
+    const finance=tasks.find(t=>t.department.id===departments.FIN)!;
+    const wellbeing=tasks.find(t=>t.department.id===departments.COUNS)!;
+    for (const [task,member] of [[academic,staff.ACAD],[finance,staff.FIN],[wellbeing,staff.COUNS]] as const) {
+      expect((await request(app).post(`/api/v1/tasks/${task.id}/claim`).set(bearer(member.token)).send({})).status).toBe(200);
+    }
+    expect((await request(app).patch(`/api/v1/tasks/${academic.id}/status`).set(bearer(staff.ACAD.token)).send({status:'IN_PROGRESS'})).status).toBe(200);
+    expect((await request(app).patch(`/api/v1/tasks/${finance.id}/status`).set(bearer(staff.FIN.token)).send({status:'IN_PROGRESS'})).status).toBe(200);
+    expect((await request(app).post(`/api/v1/tasks/${finance.id}/complete`).set(bearer(staff.FIN.token)).send({completionSummary:'Financial options reviewed and shared.'})).status).toBe(200);
+    const current = await prisma.task.findMany({where:{id:{in:[academic.id,finance.id,wellbeing.id]}},select:{id:true,status:true}});
+    expect(Object.fromEntries(current.map(t=>[t.id,t.status]))).toEqual({[academic.id]:'IN_PROGRESS',[finance.id]:'COMPLETED',[wellbeing.id]:'ASSIGNED'});
+    const coordinatorDto=await request(app).get(`/api/v1/cases/${caseId}`).set(bearer(owner.token));
+    expect(coordinatorDto.status).toBe(200);
+    expect(coordinatorDto.body.data.tasks).toHaveLength(3);
+    expect(coordinatorDto.body.data.tasks.find((t:{id:string})=>t.id===finance.id).completionSummary).toBe('Financial options reviewed and shared.');
+    const studentDto=await request(app).get(`/api/v1/cases/${caseId}`).set(bearer(firstStudent.token));
+    expect(studentDto.body.data.tasks).toEqual(expect.arrayContaining([expect.objectContaining({status:'IN_PROGRESS'}),expect.objectContaining({status:'COMPLETED'})]));
+    expect(studentDto.body.data.tasks.every((t:{status:string})=>['NOT_STARTED','IN_PROGRESS','COMPLETED'].includes(t.status))).toBe(true);
+    expect(studentDto.body.data.tasks.every((t:Record<string,unknown>)=>!('completionSummary' in t))).toBe(true);
+    expect(JSON.stringify(studentDto.body.data)).not.toContain('Financial options reviewed and shared.');
+    const academicBlock=await request(app).get(`/api/v1/cases/${caseId}`).set(bearer(staff.ACAD.token));
+    const sibling=academicBlock.body.data.siblingTasks.find((t:{departmentName:string})=>t.departmentName==='Counselling and Wellbeing');
+    expect(Object.keys(sibling).sort()).toEqual(['departmentName','dueAt','status','taskNumber']);
+    const premature=await request(app).post(`/api/v1/cases/${caseId}/close`).set(bearer(owner.token)).send({closingSummary:'This case is not ready yet.'});
+    expect(premature.status).toBe(409);
+    expect((await request(app).post(`/api/v1/tasks/${academic.id}/complete`).set(bearer(staff.ACAD.token)).send({completionSummary:'Academic support plan completed.'})).status).toBe(200);
+    expect((await request(app).patch(`/api/v1/tasks/${wellbeing.id}/status`).set(bearer(staff.COUNS.token)).send({status:'IN_PROGRESS'})).status).toBe(200);
+    expect((await request(app).post(`/api/v1/tasks/${wellbeing.id}/complete`).set(bearer(staff.COUNS.token)).send({completionSummary:'Wellbeing follow-up completed.'})).status).toBe(200);
+    const closed=await request(app).post(`/api/v1/cases/${caseId}/close`).set(bearer(owner.token)).send({closingSummary:'Rahul received support from all three departments.'});
+    expect(closed.status).toBe(200);
+    expect(await prisma.notification.count({where:{caseId,recipientId:firstStudent.id,type:'CASE_CLOSED'}})).toBe(1);
+    const demoOverview=await request(app).get('/api/v1/admin/analytics/overview').set(bearer(admin.token));
+    expect(demoOverview.status).toBe(200);
+    expect(demoOverview.body.data.casesByStatus.CLOSED).toBeGreaterThan(0);
+    expect(JSON.stringify(demoOverview.body.data)).not.toContain(`${prefix} Rahul live demo`);
+    expect(JSON.stringify(demoOverview.body.data)).not.toContain('Private demo details');
+    const auditEvents=await prisma.auditLog.findMany({where:{OR:[{caseId},{taskId:{in:tasks.map(t=>t.id)}}]},select:{eventType:true}});
+    expect(auditEvents.map(x=>x.eventType)).toEqual(expect.arrayContaining(['CASE_SUBMITTED','COORDINATOR_ASSIGNED','TASK_CREATED','TASK_STATUS_CHANGED','CASE_CLOSED']));
   });
 });
 

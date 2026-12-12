@@ -9,6 +9,7 @@ import { authenticate } from '../../middleware/authenticate';
 import { authorize } from '../../middleware/authorize';
 import { errorHandler } from '../../middleware/errorHandler';
 import { app } from '../../app';
+import { authInternals } from './auth.service';
 
 const testId = randomUUID();
 const email = `auth-${testId}@example.test`;
@@ -127,9 +128,11 @@ describe('authentication routes', () => {
     const loginResponse = await request(app).post('/api/v1/auth/login').send({ email, password });
     const refreshResponse = await request(app).post('/api/v1/auth/refresh').set('Cookie', `campuscare_refresh=${cookieValue(valid.response)}`);
     const meResponse = await request(app).get('/api/v1/auth/me').set('Authorization', `Bearer ${valid.token}`);
+    const apiResponse = await request(app).get('/api/v1/notifications').set('Authorization', `Bearer ${valid.token}`);
     expect(loginResponse.status).toBe(401);
     expect(refreshResponse.status).toBe(401);
     expect(meResponse.status).toBe(401);
+    expect(apiResponse.status).toBe(401);
     await prisma.user.update({ where: { id: userId }, data: { isActive: true } });
   });
 
@@ -161,6 +164,18 @@ describe('authentication routes', () => {
     expect(logout.status).toBe(200);
     const refresh = await request(app).post('/api/v1/auth/refresh').set('Cookie', `campuscare_refresh=${rawToken}`);
     expect(refresh.status).toBe(401);
+  });
+
+  it('rejects an expired refresh token and revokes its session', async (context) => {
+    if (!(await requireDatabase(context))) return;
+    await registerIfNeeded();
+    const token = `expired-${testId}`;
+    const session = await prisma.refreshSession.create({
+      data: { userId: userId!, tokenHash: authInternals.hashRefreshToken(token), expiresAt: new Date(Date.now() - 1000) },
+    });
+    const response = await request(app).post('/api/v1/auth/refresh').set('Cookie', `campuscare_refresh=${token}`);
+    expect(response.status).toBe(401);
+    expect((await prisma.refreshSession.findUnique({ where: { id: session.id } }))?.revokedAt).not.toBeNull();
   });
 
   it('rate limits repeated login attempts', async (context) => {
