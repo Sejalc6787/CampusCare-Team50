@@ -159,39 +159,44 @@ model DepartmentMember {
 }
 
 model SupportCategory {
-  id       String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  name     String         @unique @db.VarChar(100)
-  isActive Boolean        @default(true) @map("is_active")
-  cases    CaseCategory[]
+  id           String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name         String                @unique @db.VarChar(100)
+  isActive     Boolean               @default(true) @map("is_active")
+  cases        CaseCategory[]
+  supportCases CaseSupportCategory[]
 
   @@map("support_categories")
 }
 
 model Case {
-  id                     String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  caseNumber             String           @unique @default(dbgenerated("'CASE-' || nextval('case_number_seq')")) @map("case_number") @db.VarChar(30)
-  studentId              String           @map("student_id") @db.Uuid
-  coordinatorId          String?          @map("coordinator_id") @db.Uuid
-  previousCaseId         String?          @map("previous_case_id") @db.Uuid
-  summary                String           @db.VarChar(200)
-  description            String?          @db.Text
-  status                 CaseStatus       @default(SUBMITTED)
-  priority               Priority         @default(NORMAL)
-  preferredContactMethod String?          @map("preferred_contact_method") @db.VarChar(50)
-  consent                Boolean          @default(false)
-  isEscalated            Boolean          @default(false) @map("is_escalated")
-  escalatedAt            DateTime?        @map("escalated_at") @db.Timestamptz
-  escalationReason       String?          @map("escalation_reason") @db.Text
-  rejectionReason        String?          @map("rejection_reason") @db.Text
-  closingSummary         String?          @map("closing_summary") @db.Text
-  createdAt              DateTime         @default(now()) @map("created_at") @db.Timestamptz
-  updatedAt              DateTime         @updatedAt @map("updated_at") @db.Timestamptz
-  closedAt               DateTime?        @map("closed_at") @db.Timestamptz
-  student                Student          @relation(fields: [studentId], references: [id])
-  coordinator            User?            @relation("CoordinatorCases", fields: [coordinatorId], references: [id])
-  previousCase           Case?            @relation("PreviousCase", fields: [previousCaseId], references: [id])
-  nextCases              Case[]           @relation("PreviousCase")
+  id                     String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  caseNumber             String                @unique @default(dbgenerated("('CASE-'::text || nextval('case_number_seq'::regclass))")) @map("case_number") @db.VarChar(30)
+  studentId              String                @map("student_id") @db.Uuid
+  coordinatorId          String?               @map("coordinator_id") @db.Uuid
+  previousCaseId         String?               @map("previous_case_id") @db.Uuid
+  summary                String                @db.VarChar(500)
+  description            String?               @db.Text
+  status                 CaseStatus            @default(SUBMITTED)
+  priority               Priority              @default(NORMAL)
+  preferredContactMethod String?               @map("preferred_contact_method") @db.VarChar(50)
+  consent                Boolean               @default(false)
+  consentVersion         String?               @map("consent_version") @db.VarChar(20)
+  consentedAt            DateTime?             @map("consented_at") @db.Timestamptz
+  submittedAt            DateTime?             @map("submitted_at") @db.Timestamptz
+  isEscalated            Boolean               @default(false) @map("is_escalated")
+  escalatedAt            DateTime?             @map("escalated_at") @db.Timestamptz
+  escalationReason       String?               @map("escalation_reason") @db.Text
+  rejectionReason        String?               @map("rejection_reason") @db.Text
+  closingSummary         String?               @map("closing_summary") @db.Text
+  createdAt              DateTime              @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt              DateTime              @updatedAt @map("updated_at") @db.Timestamptz
+  closedAt               DateTime?             @map("closed_at") @db.Timestamptz
+  student                Student               @relation(fields: [studentId], references: [id])
+  coordinator            User?                 @relation("CoordinatorCases", fields: [coordinatorId], references: [id])
+  previousCase           Case?                 @relation("PreviousCase", fields: [previousCaseId], references: [id])
+  nextCases              Case[]                @relation("PreviousCase")
   categories             CaseCategory[]
+  supportCategories      CaseSupportCategory[]
   departments            CaseDepartment[]
   tasks                  Task[]
   notes                  TaskNote[]
@@ -217,6 +222,16 @@ model CaseCategory {
   @@map("case_categories")
 }
 
+model CaseSupportCategory {
+  caseId     String          @map("case_id") @db.Uuid
+  categoryId String          @map("category_id") @db.Uuid
+  case       Case            @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  category   SupportCategory @relation(fields: [categoryId], references: [id])
+
+  @@id([caseId, categoryId])
+  @@map("case_support_categories")
+}
+
 model CaseDepartment {
   caseId       String     @map("case_id") @db.Uuid
   departmentId String     @map("department_id") @db.Uuid
@@ -230,7 +245,7 @@ model CaseDepartment {
 
 model Task {
   id                String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  taskNumber        String         @unique @default(dbgenerated("'TASK-' || nextval('task_number_seq')")) @map("task_number") @db.VarChar(30)
+  taskNumber        String         @unique @default(dbgenerated("('TASK-'::text || nextval('task_number_seq'::regclass))")) @map("task_number") @db.VarChar(30)
   caseId            String         @map("case_id") @db.Uuid
   departmentId      String         @map("department_id") @db.Uuid
   assigneeId        String?        @map("assignee_id") @db.Uuid
@@ -241,6 +256,7 @@ model Task {
   status            TaskStatus     @default(PENDING)
   priority          Priority       @default(NORMAL)
   dueAt             DateTime?      @map("due_at") @db.Timestamptz
+  startedAt         DateTime?      @map("started_at") @db.Timestamptz
   createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz
   updatedAt         DateTime       @updatedAt @map("updated_at") @db.Timestamptz
   completedAt       DateTime?      @map("completed_at") @db.Timestamptz
