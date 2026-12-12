@@ -1,0 +1,17 @@
+// ==============================================================================
+// UniSync — Prisma Schema
+// ==============================================================================
+// Foundational PostgreSQL + Prisma Client configuration.
+// Full relational models (Users, Students, Departments, Cases, Tasks,
+// Notifications, Activity, Audit Logs, Sessions) will be defined in the
+// schema implementation phase based on docs/07-Backend-Schema.md.
+// ==============================================================================
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}

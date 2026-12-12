@@ -1,0 +1,20 @@
+import type { CorsOptions } from 'cors';
+import { env } from './env';
+
+export const appConfig = {
+  apiPrefix: '/api/v1',
+  serviceName: 'unisync-backend',
+  port: env.BACKEND_PORT,
+  nodeEnv: env.NODE_ENV,
+  cors: {
+    origin: env.FRONTEND_URL,
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+  } satisfies CorsOptions,
+  cookies: {
+    httpOnly: true,
+    secure: env.NODE_ENV === 'production',
+    sameSite: 'lax' as const,
+  },
+};
