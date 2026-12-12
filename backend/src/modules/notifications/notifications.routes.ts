@@ -1,0 +1,16 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import { authenticate } from '../../middleware/authenticate';
+import { validate } from '../../middleware/validate';
+import { asyncHandler } from '../../utils/asyncHandler';
+import { AppError } from '../../utils/AppError';
+import { prisma } from '../../config/prisma';
+import { sendSuccess } from '../../utils/apiResponse';
+import { notificationsRepository } from './notifications.repository';
+const query = z.object({ unread: z.coerce.boolean().optional(), page: z.coerce.number().int().min(1).default(1), limit: z.coerce.number().int().min(1).max(100).default(20) }).strict();
+const params = z.object({ id: z.string().uuid() }).strict();
+export const notificationsRouter = Router();
+notificationsRouter.use(authenticate);
+notificationsRouter.get('/', validate({ query }), asyncHandler(async (req,res) => { const [items,total,unreadCount]=await notificationsRepository.list(req.user!.id,req.query.unread as unknown as boolean | undefined,req.query.page as unknown as number,req.query.limit as unknown as number); sendSuccess(res,{items,page:req.query.page,limit:req.query.limit,total,unreadCount}); }));
+notificationsRouter.patch('/read-all', asyncHandler(async(req,res)=>{ const result=await prisma.notification.updateMany({where:{recipientId:req.user!.id,readAt:null},data:{readAt:new Date()}});sendSuccess(res,{updatedCount:result.count});}));
+notificationsRouter.patch('/:id/read',validate({params}),asyncHandler(async(req,res)=>{const row=await prisma.notification.findFirst({where:{id:req.params.id,recipientId:req.user!.id},select:{id:true,readAt:true}});if(!row)throw new AppError('Notification not found',404,'NOT_FOUND');const updated=await prisma.notification.update({where:{id:row.id},data:{readAt:row.readAt??new Date()},select:{id:true,readAt:true}});sendSuccess(res,updated);}));

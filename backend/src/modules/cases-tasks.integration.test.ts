@@ -3,10 +3,12 @@ import request from 'supertest';
 import { randomUUID } from 'node:crypto';
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
+import { Prisma } from '@prisma/client';
 import { app } from '../app';
 import { prisma } from '../config/prisma';
 import { env } from '../config/env';
 import { seedBase } from '../../prisma/seed';
+import { runOverdueReminders } from '../jobs/overdue-reminders.job';
 
 const tokenFor = (id: string) =>
   jwt.sign({}, env.JWT_ACCESS_SECRET, {
@@ -25,6 +27,8 @@ let firstStudent: { id: string; token: string };
 let otherStudent: { id: string; token: string };
 let owner: { id: string; token: string };
 let otherCoordinator: { id: string; token: string };
+let academicCoordinator: { id: string; token: string };
+let careerCoordinator: { id: string; token: string };
 let admin: { id: string; token: string };
 let staff: Record<string, { id: string; token: string }>;
 let categories: string[];
@@ -114,6 +118,8 @@ describe('Cases and tasks API integration', () => {
     otherStudent = await makeStudent('OtherStudent');
     owner = await makeUser('OwnerCoordinator', 'COORDINATOR');
     otherCoordinator = await makeUser('OtherCoordinator', 'COORDINATOR');
+    academicCoordinator = await makeUser('AcademicCoordinator', 'COORDINATOR');
+    careerCoordinator = await makeUser('CareerCoordinator', 'COORDINATOR');
     const departmentStaff = {
       ACAD: await makeUser('AcademicStaff', 'DEPARTMENT_STAFF'),
       ACAD2: await makeUser('AcademicStaffTwo', 'DEPARTMENT_STAFF'),
@@ -139,9 +145,13 @@ describe('Cases and tasks API integration', () => {
       select: { id: true },
     });
     categories = categoryRows.map((category) => category.id);
-    await prisma.coordinatorScope.createMany({
-      data: [owner.id, otherCoordinator.id].map((userId) => ({ userId, scopeType: 'UNIVERSITY' })),
-    });
+    const scopeRows: Prisma.CoordinatorScopeCreateManyInput[] = [
+      { userId: owner.id, scopeType: 'UNIVERSITY' },
+      { userId: otherCoordinator.id, scopeType: 'UNIVERSITY' },
+      { userId: academicCoordinator.id, scopeType: 'DEPARTMENT', departmentId: departments.ACAD },
+      { userId: careerCoordinator.id, scopeType: 'DEPARTMENT', departmentId: departments.CAREER },
+    ];
+    await prisma.coordinatorScope.createMany({ data: scopeRows });
     await prisma.departmentMember.createMany({
       data: [
         { userId: departmentStaff.ACAD.id, departmentId: departments.ACAD },
@@ -424,6 +434,33 @@ describe('Cases and tasks API integration', () => {
       .set(bearer(firstStudent.token))
       .send({ message: 'Info' });
     expect(studentCoordinatorAction.status).toBe(403);
+  });
+
+  it('limits department coordinators to matching teams for list, detail and claims', async () => {
+    const created = await postCase();
+    await prisma.caseDepartment.create({
+      data: { caseId: created.id, departmentId: departments.ACAD },
+    });
+    const matchingDetail = await request(app)
+      .get(`/api/v1/cases/${created.id}`)
+      .set(bearer(academicCoordinator.token));
+    expect(matchingDetail.status).toBe(200);
+    const outsideDetail = await request(app)
+      .get(`/api/v1/cases/${created.id}`)
+      .set(bearer(careerCoordinator.token));
+    expect(outsideDetail.status).toBe(404);
+    const outsideClaim = await claim(created.id, careerCoordinator);
+    expect(outsideClaim.status).toBe(404);
+    const matchingClaim = await claim(created.id, academicCoordinator);
+    expect(matchingClaim.status).toBe(200);
+    const matchingList = await request(app)
+      .get(`/api/v1/cases?view=mine&q=${encodeURIComponent(prefix)}`)
+      .set(bearer(academicCoordinator.token));
+    expect(
+      matchingList.body.data.items.some(
+        (item: { caseNumber: string }) => item.caseNumber === created.data.caseNumber,
+      ),
+    ).toBe(true);
   });
 
   it('filters coordinator views and removes summary text from the super-admin DTO', async () => {
@@ -1099,6 +1136,56 @@ describe('Cases and tasks API integration', () => {
       ),
     ).toBe(true);
     expect((await request(app).get('/api/v1/tasks/mine')).status).toBe(401);
+  });
+
+  it('keeps notifications private and enforces admin creation and last-admin guards', async () => {
+    const mine = await prisma.notification.create({
+      data: { recipientId: firstStudent.id, type: 'CASE_UPDATE', title: 'Private test', body: 'Only for this student.' },
+    });
+    const own = await request(app).get('/api/v1/notifications?unread=true').set(bearer(firstStudent.token));
+    expect(own.status).toBe(200);
+    expect(own.body.data.items.some((item: { id: string }) => item.id === mine.id)).toBe(true);
+    expect(own.body.data.unreadCount).toBeGreaterThan(0);
+    const other = await request(app).patch(`/api/v1/notifications/${mine.id}/read`).set(bearer(otherStudent.token));
+    expect(other.status).toBe(404);
+    const read = await request(app).patch(`/api/v1/notifications/${mine.id}/read`).set(bearer(firstStudent.token));
+    expect(read.status).toBe(200);
+    const readAll = await request(app).patch('/api/v1/notifications/read-all').set(bearer(firstStudent.token));
+    expect(readAll.status).toBe(200);
+    expect((await prisma.notification.findUnique({ where: { id: mine.id } }))?.readAt).not.toBeNull();
+
+    const forbiddenCreate = await request(app).post('/api/v1/admin/users').set(bearer(admin.token)).send({ email: email('bad-admin'), firstName: 'Bad', lastName: 'Admin', role: 'SUPER_ADMIN', password: 'Password1234' });
+    expect(forbiddenCreate.status).toBe(400);
+    const selfPromotion = await request(app).patch(`/api/v1/admin/users/${admin.id}`).set(bearer(admin.token)).send({ role: 'COORDINATOR', reason: 'test demotion' });
+    expect(selfPromotion.status).toBe(409);
+    const missingReason = await request(app).patch(`/api/v1/admin/users/${otherCoordinator.id}`).set(bearer(admin.token)).send({ role: 'DEPARTMENT_STAFF' });
+    expect(missingReason.status).toBe(400);
+    const roleChange = await request(app).patch(`/api/v1/admin/users/${otherCoordinator.id}`).set(bearer(admin.token)).send({ role: 'DEPARTMENT_STAFF', reason: 'Integration security test' });
+    expect(roleChange.status).toBe(200);
+    expect(await prisma.auditLog.count({ where: { actorId: admin.id, eventType: 'USER_UPDATED', metadata: { path: ['resourceId'], equals: otherCoordinator.id } } })).toBeGreaterThan(0);
+    const deactivateTarget = await makeUser('DeactivatedByAdmin', 'DEPARTMENT_STAFF');
+    await prisma.refreshSession.create({ data: { userId: deactivateTarget.id, tokenHash: `test-${unique}-refresh-hash`, expiresAt: new Date(Date.now() + 3600000) } });
+    const deactivated = await request(app).patch(`/api/v1/admin/users/${deactivateTarget.id}`).set(bearer(admin.token)).send({ is_active: false });
+    expect(deactivated.status).toBe(200);
+    expect(await prisma.refreshSession.findFirst({ where: { userId: deactivateTarget.id } })).toMatchObject({ revokedAt: expect.any(Date) });
+    const studentDenied = await request(app).get('/api/v1/admin/departments').set(bearer(firstStudent.token));
+    expect(studentDenied.status).toBe(403);
+    const overview = await request(app).get('/api/v1/admin/analytics/overview').set(bearer(admin.token));
+    expect(overview.status).toBe(200);
+    expect(overview.body.data).not.toHaveProperty('summaries');
+    expect(overview.body.data).not.toHaveProperty('notes');
+  });
+
+  it('creates overdue reminders once per task and recipient within 24 hours', async () => {
+    const submitted = await postCase();
+    await claim(submitted.id);
+    const task = await prisma.task.create({ data: { caseId: submitted.id, departmentId: departments.ACAD, assigneeId: staff.ACAD.id, title: 'Overdue idempotency test', dueAt: new Date(Date.now() - 60000) } });
+    await prisma.caseDepartment.create({ data: { caseId: submitted.id, departmentId: departments.ACAD } });
+    const first = await runOverdueReminders();
+    const second = await runOverdueReminders();
+    expect(first.created).toBeGreaterThanOrEqual(2);
+    expect(second.created).toBe(0);
+    expect(await prisma.notification.count({ where: { taskId: task.id, type: 'TASK_OVERDUE' } })).toBe(2);
   });
 });
 

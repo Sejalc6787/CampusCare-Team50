@@ -16,6 +16,7 @@ import {
   recomputeCaseStatus,
 } from '../../services/case-status.service';
 import { AppError } from '../../utils/AppError';
+import { scopeService } from '../../services/scope.service';
 import { createForUsers, createNotification } from '../notifications/notifications.service';
 import { casesRepository, caseInclude } from './cases.repository';
 
@@ -32,12 +33,7 @@ function access(c: any): CaseAccessContext {
 async function readableContext(a: Actor, c: any): Promise<CaseAccessContext> {
   const record = access(c);
   if (a.role === 'COORDINATOR') {
-    const scopes = await prisma.coordinatorScope.findMany({ where: { userId: a.id } });
-    const hasAccess = scopes.some(
-      (scope) =>
-        scope.scopeType === 'UNIVERSITY' ||
-        (!!scope.departmentId && record.departmentIds.includes(scope.departmentId)),
-    );
+    const hasAccess = await scopeService.canReadCase(a.id, c.coordinatorId, record.departmentIds);
     if (hasAccess) record.coordinatorIdsInScope = [a.id];
   }
   return record;
@@ -305,12 +301,8 @@ export const casesService = {
         { summary: { contains: q.q, mode: 'insensitive' } },
       ];
     if (actor.role === 'COORDINATOR') {
-      const scopes = await prisma.coordinatorScope.findMany({
-        where: { userId: actor.id },
-        include: { department: { select: { id: true } } },
-      });
-      const universityWide = scopes.some((scope) => scope.scopeType === 'UNIVERSITY');
-      if (!universityWide) {
+      const scope = await scopeService.departmentIds(actor.id);
+      if (!scope.university) {
         where.AND = [
           ...(Array.isArray(where.AND) ? where.AND : where.AND ? [where.AND] : []),
           {
@@ -320,7 +312,7 @@ export const casesService = {
                 departments: {
                   some: {
                     departmentId: {
-                      in: scopes.map((scope) => scope.departmentId).filter(Boolean) as string[],
+                      in: scope.departmentIds,
                     },
                   },
                 },
@@ -358,6 +350,13 @@ export const casesService = {
   async get(actor: Actor, id: string) {
     const c = await casesRepository.findById(id);
     if (!c) throw new AppError('Case not found', 404, 'NOT_FOUND');
+    if (actor.role === 'COORDINATOR') {
+      await scopeService.assertCaseScope(
+        actor.id,
+        c.coordinatorId,
+        c.departments.map((department) => department.departmentId),
+      );
+    }
     if (
       actor.role === 'DEPARTMENT_STAFF' &&
       !c.tasks.some((t) => actor.departmentIds.includes(t.departmentId))
@@ -378,6 +377,13 @@ export const casesService = {
         if (!targetId) throw new AppError('coordinatorId is required', 400, 'VALIDATION_ERROR');
         coordinatorId = targetId;
       } else if (actor.role !== 'COORDINATOR') throw new AppError('Forbidden', 403, 'FORBIDDEN');
+      if (actor.role === 'COORDINATOR') {
+        await scopeService.assertCaseScope(
+          actor.id,
+          c.coordinatorId,
+          c.departments.map((department) => department.departmentId),
+        );
+      }
       if (actor.role === 'COORDINATOR' && c.coordinatorId)
         throw new AppError('Already assigned', 409, 'CONFLICT');
       if (actor.role === 'SUPER_ADMIN' && c.coordinatorId === coordinatorId)
