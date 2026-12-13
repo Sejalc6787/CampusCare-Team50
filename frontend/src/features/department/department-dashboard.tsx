@@ -12,6 +12,7 @@ import {
   UserCheck,
 } from 'lucide-react';
 import { AppShell } from '@/components/layout/app-shell';
+import { RecentActivityCard } from '@/components/dashboard/recent-activity-card';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -115,29 +116,65 @@ export function DepartmentDashboard() {
           <StatCard
             label="Assigned to Me"
             value={stats.assignedToMe}
+            active={assigned === 'me' && !overdueOnly && !status}
+            onClick={() => {
+              setAssigned('me');
+              setStatus('');
+              setOverdueOnly(false);
+              setPage(1);
+            }}
             icon={<UserCheck className="h-4 w-4" />}
           />
           <StatCard
             label="Unassigned Queue"
             value={stats.unassigned}
             tone={stats.unassigned > 0 ? 'warning' : 'default'}
+            active={assigned === 'unassigned' && !overdueOnly && !status}
+            onClick={() => {
+              setAssigned('unassigned');
+              setStatus('');
+              setOverdueOnly(false);
+              setPage(1);
+            }}
             icon={<Inbox className="h-4 w-4" />}
           />
           <StatCard
             label="In Progress"
             value={stats.inProgress}
+            active={status === 'IN_PROGRESS' && !overdueOnly}
+            onClick={() => {
+              setAssigned('');
+              setStatus('IN_PROGRESS');
+              setOverdueOnly(false);
+              setPage(1);
+            }}
             icon={<Clock className="h-4 w-4" />}
           />
           <StatCard
             label="Overdue Tasks"
             value={stats.overdue}
             tone={stats.overdue > 0 ? 'danger' : 'default'}
+            active={overdueOnly}
+            onClick={() => {
+              setAssigned('');
+              setStatus('');
+              setOverdueOnly((prev) => !prev);
+              setPage(1);
+            }}
             icon={<AlertTriangle className="h-4 w-4" />}
           />
         </div>
 
-        {error && <Alert variant="destructive">{error}</Alert>}
-        {feedback && <Alert variant="success">{feedback}</Alert>}
+        {error && (
+          <Alert variant="destructive" onDismiss={() => setError(null)}>
+            {error}
+          </Alert>
+        )}
+        {feedback && (
+          <Alert variant="success" onDismiss={() => setFeedback(null)}>
+            {feedback}
+          </Alert>
+        )}
 
         <Card>
           <CardHeader className="space-y-4">
@@ -331,6 +368,11 @@ export function DepartmentDashboard() {
             )}
           </CardContent>
         </Card>
+
+        <RecentActivityCard
+          title="Recent Department Activity"
+          description="Newly assigned tasks, coordinator answers, and overdue reminders."
+        />
       </div>
     </AppShell>
   );

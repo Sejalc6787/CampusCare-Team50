@@ -11,6 +11,7 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { AppShell } from '@/components/layout/app-shell';
+import { RecentActivityCard } from '@/components/dashboard/recent-activity-card';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -99,6 +100,11 @@ export function StudentDashboard() {
           <StatCard
             label="Total Requests"
             value={summaryCounts.total}
+            active={statusFilter === ''}
+            onClick={() => {
+              setStatusFilter('');
+              setPage(1);
+            }}
             icon={<FolderOpen className="h-4 w-4" />}
           />
           <StatCard
@@ -111,17 +117,31 @@ export function StudentDashboard() {
             value={summaryCounts.actionNeeded}
             tone={summaryCounts.actionNeeded > 0 ? 'warning' : 'default'}
             hint={summaryCounts.actionNeeded > 0 ? 'Coordinator waiting for reply' : 'All caught up'}
+            active={statusFilter === 'WAITING_FOR_STUDENT'}
+            onClick={() => {
+              setStatusFilter('WAITING_FOR_STUDENT');
+              setPage(1);
+            }}
             icon={<AlertCircle className="h-4 w-4" />}
           />
           <StatCard
             label="Closed Cases"
             value={summaryCounts.closed}
             tone="success"
+            active={statusFilter === 'CLOSED'}
+            onClick={() => {
+              setStatusFilter('CLOSED');
+              setPage(1);
+            }}
             icon={<CheckCircle2 className="h-4 w-4" />}
           />
         </div>
 
-        {error && <Alert variant="destructive">{error}</Alert>}
+        {error && (
+          <Alert variant="destructive" onDismiss={() => setError(null)}>
+            {error}
+          </Alert>
+        )}
 
         {summaryCounts.actionNeeded > 0 && statusFilter !== 'WAITING_FOR_STUDENT' && (
           <Alert variant="warning" className="flex flex-wrap items-center justify-between gap-3">
@@ -150,7 +170,7 @@ export function StudentDashboard() {
             <div className="flex flex-wrap items-center gap-2">
               <Select
                 aria-label="Filter by case status"
-                className="w-52"
+                className="w-full sm:w-52"
                 value={statusFilter}
                 onChange={(e) => {
                   setStatusFilter(e.target.value as CaseStatus | '');
@@ -275,6 +295,11 @@ export function StudentDashboard() {
             )}
           </CardContent>
         </Card>
+
+        <RecentActivityCard
+          title="Recent Updates"
+          description="Coordinator replies, case progress, and notifications."
+        />
       </div>
     </AppShell>
   );

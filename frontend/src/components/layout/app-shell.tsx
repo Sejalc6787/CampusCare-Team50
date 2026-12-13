@@ -20,7 +20,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { useAuth } from '@/context/auth-context';
-import { roleLabel } from '@/lib/format';
+import { roleHomePath, roleLabel } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type { UserRole } from '@/types';
 import { NotificationsPopover } from './notifications-popover';
@@ -78,10 +78,24 @@ export function AppShell({
     return pathname === item.href || pathname.startsWith(`${item.href}/`);
   };
 
+  const initials = user
+    ? user.name
+        .split(' ')
+        .map((part) => part[0])
+        .filter(Boolean)
+        .slice(0, 2)
+        .join('')
+        .toUpperCase()
+    : 'CC';
+
   const sidebarContent = (
     <div className="flex h-full flex-col">
-      <div className="flex h-16 items-center gap-2.5 border-b px-5">
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground">
+      <Link
+        href={user ? roleHomePath(user.role) : '/'}
+        onClick={() => setMobileOpen(false)}
+        className="flex h-16 items-center gap-2.5 border-b px-5 transition-colors hover:bg-muted/40"
+      >
+        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground shadow-sm">
           CC
         </div>
         <div className="min-w-0">
@@ -90,7 +104,7 @@ export function AppShell({
             <p className="truncate text-[11px] text-muted-foreground">{roleLabel(user.role)}</p>
           )}
         </div>
-      </div>
+      </Link>
 
       <nav className="flex-1 space-y-1 p-3" aria-label="Workspace navigation">
         {navItems.map((item) => {
@@ -102,9 +116,9 @@ export function AppShell({
               href={item.href}
               onClick={() => setMobileOpen(false)}
               className={cn(
-                'flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors',
+                'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all',
                 active
-                  ? 'bg-primary text-primary-foreground shadow-xs'
+                  ? 'bg-primary text-primary-foreground shadow-sm'
                   : 'text-muted-foreground hover:bg-muted hover:text-foreground',
               )}
             >
@@ -117,9 +131,14 @@ export function AppShell({
 
       {user && (
         <div className="border-t p-3">
-          <div className="rounded-lg bg-muted/50 px-3 py-2.5">
-            <p className="truncate text-xs font-semibold text-foreground">{user.name}</p>
-            <p className="truncate text-[11px] text-muted-foreground">{user.email}</p>
+          <div className="flex items-center gap-2.5 rounded-lg bg-muted/50 px-3 py-2.5">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/15 text-xs font-bold text-primary">
+              {initials}
+            </div>
+            <div className="min-w-0">
+              <p className="truncate text-xs font-semibold text-foreground">{user.name}</p>
+              <p className="truncate text-[11px] text-muted-foreground">{user.email}</p>
+            </div>
           </div>
           <Button
             type="button"
@@ -168,7 +187,7 @@ export function AppShell({
 
       {/* Main content area */}
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b bg-card/95 px-4 backdrop-blur-xs sm:px-6">
+        <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-4 border-b bg-card/95 px-4 backdrop-blur-sm sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
             <Button
               type="button"

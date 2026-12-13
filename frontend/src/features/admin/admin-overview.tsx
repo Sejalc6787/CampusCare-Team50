@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   AlertTriangle,
+  ArrowRight,
   Building2,
   CheckCircle2,
   Clock,
@@ -17,6 +18,7 @@ import { AppShell } from '@/components/layout/app-shell';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
 import { StatCard } from '@/components/ui/stat-card';
 import { StatusBadge } from '@/components/ui/status-badge';
 import {
@@ -27,13 +29,14 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { formatEnumLabel } from '@/lib/format';
+import { formatDateTime, formatEnumLabel } from '@/lib/format';
 import { adminService } from '@/services/admin.service';
 import { formatApiError } from '@/services/api';
-import type { AdminOverview as AdminOverviewData } from '@/types';
+import type { AdminOverview as AdminOverviewData, AuditLogItem } from '@/types';
 
 export function AdminOverview() {
   const [data, setData] = useState<AdminOverviewData | null>(null);
+  const [recentAudits, setRecentAudits] = useState<AuditLogItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -41,8 +44,15 @@ export function AdminOverview() {
     setLoading(true);
     setError(null);
     try {
-      const overview = await adminService.getOverview();
+      const [overview, auditRes] = await Promise.all([
+        adminService.getOverview(),
+        adminService
+          .listAuditLogs({ page: 1, limit: 6 })
+          .then((res) => res.items)
+          .catch(() => [] as AuditLogItem[]),
+      ]);
       setData(overview);
+      setRecentAudits(auditRes);
     } catch (err) {
       setError(formatApiError(err, 'Unable to load university operational overview.'));
     } finally {
@@ -72,11 +82,23 @@ export function AdminOverview() {
       }
     >
       <div className="space-y-6">
-        {error && <Alert variant="destructive">{error}</Alert>}
+        {error && (
+          <Alert variant="destructive" onDismiss={() => setError(null)}>
+            {error}
+          </Alert>
+        )}
 
         {loading || !data ? (
-          <div className="p-10 text-center text-sm text-muted-foreground">
-            Loading operational analytics…
+          <div className="space-y-6">
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+              {Array.from({ length: 5 }).map((_, idx) => (
+                <Skeleton key={idx} className="h-24 w-full rounded-xl" />
+              ))}
+            </div>
+            <div className="grid gap-6 lg:grid-cols-2">
+              <Skeleton className="h-64 w-full rounded-xl" />
+              <Skeleton className="h-64 w-full rounded-xl" />
+            </div>
           </div>
         ) : (
           <>
@@ -248,6 +270,58 @@ export function AdminOverview() {
                     {data.casesSubmittedPerDay[data.casesSubmittedPerDay.length - 1]?.day}
                   </span>
                 </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="flex flex-row items-center justify-between gap-2">
+                <div>
+                  <CardTitle className="flex items-center gap-2 text-base">
+                    <ShieldCheck className="h-4 w-4 text-primary" />
+                    Recent Governance &amp; Audit Activity
+                  </CardTitle>
+                  <CardDescription>
+                    Latest audited administrative, case, and task actions university-wide.
+                  </CardDescription>
+                </div>
+                <Button asChild variant="ghost" size="sm">
+                  <Link href="/admin/audit-logs">
+                    View all
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                </Button>
+              </CardHeader>
+              <CardContent className="p-0">
+                {recentAudits.length === 0 ? (
+                  <p className="p-6 text-center text-xs text-muted-foreground">
+                    No audit events recorded yet.
+                  </p>
+                ) : (
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Timestamp</TableHead>
+                        <TableHead>Event</TableHead>
+                        <TableHead>Actor</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {recentAudits.map((item) => (
+                        <TableRow key={item.id}>
+                          <TableCell className="text-xs whitespace-nowrap text-muted-foreground">
+                            {formatDateTime(item.createdAt)}
+                          </TableCell>
+                          <TableCell>
+                            <StatusBadge status={item.eventType} />
+                          </TableCell>
+                          <TableCell className="font-mono text-xs text-muted-foreground">
+                            {item.actorId ? `${item.actorId.slice(0, 8)}…` : 'System'}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                )}
               </CardContent>
             </Card>
           </>

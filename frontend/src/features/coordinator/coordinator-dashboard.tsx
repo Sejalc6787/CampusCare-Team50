@@ -14,6 +14,7 @@ import {
   Search,
 } from 'lucide-react';
 import { AppShell } from '@/components/layout/app-shell';
+import { RecentActivityCard } from '@/components/dashboard/recent-activity-card';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -146,21 +147,45 @@ export function CoordinatorDashboard() {
             label="Unassigned"
             value={kpis.unassigned}
             tone={kpis.unassigned > 0 ? 'warning' : 'default'}
+            active={view === 'unassigned'}
+            onClick={() => {
+              setView('unassigned');
+              setStatus('');
+              setPage(1);
+            }}
             icon={<Inbox className="h-4 w-4" />}
           />
           <StatCard
             label="In Review"
             value={kpis.inReview}
+            active={status === 'UNDER_REVIEW'}
+            onClick={() => {
+              setView('all');
+              setStatus('UNDER_REVIEW');
+              setPage(1);
+            }}
             icon={<FolderKanban className="h-4 w-4" />}
           />
           <StatCard
             label="Active Cases"
             value={kpis.active}
+            active={status === 'IN_PROGRESS'}
+            onClick={() => {
+              setView('all');
+              setStatus('IN_PROGRESS');
+              setPage(1);
+            }}
             icon={<Clock className="h-4 w-4" />}
           />
           <StatCard
             label="Waiting Student"
             value={kpis.waiting}
+            active={status === 'WAITING_FOR_STUDENT'}
+            onClick={() => {
+              setView('all');
+              setStatus('WAITING_FOR_STUDENT');
+              setPage(1);
+            }}
             icon={<HelpCircle className="h-4 w-4" />}
           />
           <StatCard
@@ -173,11 +198,21 @@ export function CoordinatorDashboard() {
             label="Ready to Close"
             value={kpis.readyToClose}
             tone={kpis.readyToClose > 0 ? 'success' : 'default'}
+            active={status === 'READY_TO_CLOSE'}
+            onClick={() => {
+              setView('all');
+              setStatus('READY_TO_CLOSE');
+              setPage(1);
+            }}
             icon={<CheckCircle2 className="h-4 w-4" />}
           />
         </div>
 
-        {error && <Alert variant="destructive">{error}</Alert>}
+        {error && (
+          <Alert variant="destructive" onDismiss={() => setError(null)}>
+            {error}
+          </Alert>
+        )}
 
         <Card>
           <CardHeader className="space-y-4">
@@ -446,6 +481,11 @@ export function CoordinatorDashboard() {
             )}
           </CardContent>
         </Card>
+
+        <RecentActivityCard
+          title="Recent Case Activity"
+          description="New submissions, department task completions, info requests, and student follow-ups."
+        />
       </div>
     </AppShell>
   );
