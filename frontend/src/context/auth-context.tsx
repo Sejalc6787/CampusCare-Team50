@@ -4,12 +4,12 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { useRouter } from 'next/navigation';
 import { registerSessionExpiredHandler, setAccessToken } from '@/services/api';
 import { authService, type LoginPayload, type RegisterPayload } from '@/services/auth.service';
-import type { AuthUser } from '@/types';
+import type { AuthUser, UserRole } from '@/types';
 
 interface AuthContextValue {
   user: AuthUser | null;
   loading: boolean;
-  login: (payload: LoginPayload) => Promise<AuthUser>;
+  login: (payload: LoginPayload, expectedRole?: UserRole) => Promise<AuthUser>;
   register: (payload: RegisterPayload) => Promise<AuthUser>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<AuthUser | null>;
@@ -56,11 +56,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  const login = useCallback(async (payload: LoginPayload): Promise<AuthUser> => {
-    const data = await authService.login(payload);
-    setUser(data.user);
-    return data.user;
-  }, []);
+  const login = useCallback(
+    async (payload: LoginPayload, expectedRole?: UserRole): Promise<AuthUser> => {
+      const data = await authService.login(payload);
+      if (expectedRole && data.user.role !== expectedRole) {
+        await authService.logout();
+        setUser(null);
+        throw new Error(
+          `ROLE_MISMATCH:${data.user.role}:${expectedRole}`,
+        );
+      }
+      setUser(data.user);
+      return data.user;
+    },
+    [],
+  );
 
   const register = useCallback(async (payload: RegisterPayload): Promise<AuthUser> => {
     const res = await authService.register(payload);

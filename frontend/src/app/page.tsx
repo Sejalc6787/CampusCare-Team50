@@ -11,24 +11,28 @@ import { roleHomePath, roleLabel } from '@/lib/format';
 
 const PORTALS = [
   {
+    role: 'STUDENT',
     name: 'Student Portal',
     icon: GraduationCap,
     summary:
       'Submit a unified support request once, message your coordinator, and track cross-department progress without repeating your story.',
   },
   {
+    role: 'COORDINATOR',
     name: 'Coordinator Workbench',
     icon: FolderKanban,
     summary:
       'Review incoming student cases, own the full support journey, dispatch department tasks, and coordinate resolution.',
   },
   {
+    role: 'DEPARTMENT_STAFF',
     name: 'Department Queue',
     icon: Building2,
     summary:
       'Claim and complete department-scoped tasks with visibility into shared case context while protecting sensitive records.',
   },
   {
+    role: 'SUPER_ADMIN',
     name: 'Super Admin Console',
     icon: ShieldCheck,
     summary:
@@ -111,19 +115,21 @@ export default function HomePage() {
           {PORTALS.map((portal) => {
             const Icon = portal.icon;
             return (
-              <Card key={portal.name}>
-                <CardHeader className="flex flex-row items-start gap-3 space-y-0">
-                  <div className="rounded-lg bg-accent p-2.5 text-accent-foreground">
-                    <Icon className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <CardTitle className="text-base">{portal.name}</CardTitle>
-                    <CardDescription className="mt-1.5 leading-relaxed">
-                      {portal.summary}
-                    </CardDescription>
-                  </div>
-                </CardHeader>
-              </Card>
+              <Link key={portal.name} href={`/login?role=${portal.role}`} className="group block">
+                <Card className="h-full transition-all hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md">
+                  <CardHeader className="flex flex-row items-start gap-3 space-y-0">
+                    <div className="rounded-lg bg-accent p-2.5 text-accent-foreground transition-colors group-hover:bg-primary group-hover:text-primary-foreground">
+                      <Icon className="h-5 w-5" />
+                    </div>
+                    <div>
+                      <CardTitle className="text-base">{portal.name}</CardTitle>
+                      <CardDescription className="mt-1.5 leading-relaxed">
+                        {portal.summary}
+                      </CardDescription>
+                    </div>
+                  </CardHeader>
+                </Card>
+              </Link>
             );
           })}
         </section>
