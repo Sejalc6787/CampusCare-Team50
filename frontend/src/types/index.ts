@@ -82,6 +82,10 @@ export interface HealthStatus {
   timestamp: string;
 }
 
+export interface ReadinessStatus {
+  status: 'ready';
+}
+
 export interface AuthUser {
   id: string;
   name: string;

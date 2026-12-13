@@ -26,9 +26,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     registerSessionExpiredHandler(() => {
       setAccessToken(null);
       setUser(null);
+      router.replace('/login?expired=1');
     });
     return () => registerSessionExpiredHandler(null);
-  }, []);
+  }, [router]);
 
   useEffect(() => {
     let active = true;

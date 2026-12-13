@@ -5,6 +5,7 @@ import type {
   ApiSuccessResponse,
   HealthStatus,
   LoginResponse,
+  ReadinessStatus,
 } from '@/types';
 
 export class ApiClientError extends Error {
@@ -150,6 +151,14 @@ export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): 
 
 export async function fetchApiHealth(): Promise<HealthStatus> {
   return apiFetch<HealthStatus>('/health', {
+    cache: 'no-store',
+    skipAuth: true,
+    skipRefreshRetry: true,
+  });
+}
+
+export async function fetchApiReady(): Promise<ReadinessStatus> {
+  return apiFetch<ReadinessStatus>('/ready', {
     cache: 'no-store',
     skipAuth: true,
     skipRefreshRetry: true,
