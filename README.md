@@ -178,3 +178,42 @@ Verify the backend health check:
 | `npm run prisma:generate` | Generate Prisma Client |
 | `npm run prisma:migrate` | Run Prisma development migrations |
 | `npm run prisma:status` | Check Prisma migration status |
+| `npm run db:seed` | Seed demo departments, categories, and user accounts |
+| `npm run demo:reset` | Reset demo data to the initial seeded state |
+
+## Demo Accounts (Seed Data)
+
+After running `npm run db:seed`, sign in at `http://localhost:3000/login` by selecting the matching role portal. All seeded demo accounts use the password **`Password@123`**:
+
+### Student Dashboard (`/student`)
+
+| Name | Email | Password |
+| --- | --- | --- |
+| Rahul Student | `rahul@campuscare.test` | `Password@123` |
+| Ananya Student | `ananya@campuscare.test` | `Password@123` |
+| Karan Student | `karan@campuscare.test` | `Password@123` |
+
+### Department Staff Dashboard (`/department`)
+
+| Department | Email | Password |
+| --- | --- | --- |
+| Academic Support | `academic@campuscare.test` | `Password@123` |
+| Academic Support (2nd Staff) | `academic2@campuscare.test` | `Password@123` |
+| Counselling & Wellbeing *(Sensitive)* | `counselling@campuscare.test` | `Password@123` |
+| Financial Assistance | `finance@campuscare.test` | `Password@123` |
+| Career Guidance | `career@campuscare.test` | `Password@123` |
+| Student Welfare | `welfare@campuscare.test` | `Password@123` |
+
+### Coordinator Dashboard (`/coordinator`)
+
+| Name | Email | Password |
+| --- | --- | --- |
+| Priya Sharma | `priya@campuscare.test` | `Password@123` |
+| Rohan Mehta | `rohan@campuscare.test` | `Password@123` |
+
+### Super Admin Dashboard (`/admin`)
+
+| Name | Email | Password |
+| --- | --- | --- |
+| Super Admin | `admin@campuscare.test` | `Password@123` |
+
