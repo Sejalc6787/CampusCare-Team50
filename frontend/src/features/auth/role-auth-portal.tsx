@@ -195,9 +195,21 @@ export function RoleAuthPortal({ initialMode = 'login' }: { initialMode?: 'login
     }
   };
 
+const CAMPUS_BACKDROP_IMG =
+  'https://lh3.googleusercontent.com/aida/ALJJyrAPLH9HITSjrXPi3kaKGcLBEWCN7lDqoZnagGWzZKnfsb5OH0FL-951-xJ1oCmYSU0K6075OypfPbazc7mQoS13iQGO-i3ozb5NB1aUxhHvuwE13EAKdb0UxvVnvUGrmfiKvKfWBPEKqd58lNUdnVocB85DSxsj8ZgqMSm-5xXmqrappE_lwurJG7tYRJdHgdrRIfxUI0OO6ZLl53R8dtlaj1IzJJnedXtwfizBO5PWFlH0mVmge9si';
+
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-background px-4 py-10">
-      <div className="w-full max-w-3xl space-y-6">
+    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-gradient-to-b from-[#0284C7] via-[#E0F2FE] to-[#F3F3FE] px-4 py-10">
+      <div className="pointer-events-none fixed inset-x-0 bottom-0 h-[360px] overflow-hidden">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={CAMPUS_BACKDROP_IMG}
+          alt=""
+          className="h-full w-full object-cover object-bottom opacity-90"
+        />
+        <div className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-[#E0F2FE]/90 to-transparent" />
+      </div>
+      <div className="relative z-10 w-full max-w-3xl space-y-6 rounded-[24px] border border-[#EDEDF9] bg-white/95 p-6 shadow-2xl backdrop-blur-sm sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Link
             href="/"
