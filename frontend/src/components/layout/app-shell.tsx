@@ -91,7 +91,6 @@ const ROLE_NAV_GROUPS: Record<UserRole, NavGroup[]> = {
       items: [
         { href: '/admin', label: 'Operations Overview', icon: BarChart3, exact: true },
         { href: '/admin/cases', label: 'Case Registry', icon: FolderKanban },
-        { href: '/coordinator', label: 'Coordinator Workbench', icon: ClipboardCheck },
       ],
     },
     {
