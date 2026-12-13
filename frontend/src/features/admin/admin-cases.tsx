@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useDebounce } from '@/hooks/use-debounce';
 import { RefreshCw, Search } from 'lucide-react';
 import { AppShell } from '@/components/layout/app-shell';
 import { Alert } from '@/components/ui/alert';
@@ -47,6 +48,7 @@ export function AdminCases() {
   const [order, setOrder] = useState<'asc' | 'desc'>('desc');
   const [searchInput, setSearchInput] = useState('');
   const [query, setQuery] = useState('');
+  const debouncedSearch = useDebounce(searchInput, 350);
   const [directId, setDirectId] = useState('');
   const [page, setPage] = useState(1);
 
@@ -61,6 +63,11 @@ export function AdminCases() {
       .then(setDepartments)
       .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    setQuery(debouncedSearch.trim());
+    setPage(1);
+  }, [debouncedSearch]);
 
   const load = useCallback(async () => {
     setLoading(true);

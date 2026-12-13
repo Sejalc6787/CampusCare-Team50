@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Compass, Pencil, Plus, RefreshCw, Search } from 'lucide-react';
+import { useDebounce } from '@/hooks/use-debounce';
 import { AppShell } from '@/components/layout/app-shell';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -38,6 +39,7 @@ export function AdminUsers() {
   const [departmentFilter, setDepartmentFilter] = useState('');
   const [searchInput, setSearchInput] = useState('');
   const [query, setQuery] = useState('');
+  const debouncedSearch = useDebounce(searchInput, 350);
 
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -65,6 +67,11 @@ export function AdminUsers() {
   const [scopeUser, setScopeUser] = useState<AdminUser | null>(null);
   const [scopeType, setScopeType] = useState<'UNIVERSITY' | 'DEPARTMENT'>('UNIVERSITY');
   const [scopeDeptIds, setScopeDeptIds] = useState<string[]>([]);
+
+  useEffect(() => {
+    setQuery(debouncedSearch.trim());
+    setPage(1);
+  }, [debouncedSearch]);
 
   const load = useCallback(async () => {
     setLoading(true);

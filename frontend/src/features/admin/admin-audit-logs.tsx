@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { Eye, RefreshCw, Search } from 'lucide-react';
+import { useDebounce } from '@/hooks/use-debounce';
 import { AppShell } from '@/components/layout/app-shell';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -31,6 +32,7 @@ export function AdminAuditLogs() {
   const [actorInput, setActorInput] = useState('');
   const [action, setAction] = useState('');
   const [actor, setActor] = useState('');
+  const debouncedAction = useDebounce(actionInput, 350);
   const [resourceType, setResourceType] = useState('');
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
@@ -41,6 +43,11 @@ export function AdminAuditLogs() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedLog, setSelectedLog] = useState<AuditLogItem | null>(null);
+
+  useEffect(() => {
+    setAction(debouncedAction.trim());
+    setPage(1);
+  }, [debouncedAction]);
 
   const load = useCallback(async () => {
     setLoading(true);
