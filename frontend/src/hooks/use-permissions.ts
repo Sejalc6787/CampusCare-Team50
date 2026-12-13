@@ -13,3 +13,4 @@ export function usePermissions() {
     departmentIds: user?.departmentIds ?? [],
   };
 }
+
