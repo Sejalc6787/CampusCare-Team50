@@ -3,7 +3,7 @@ import { CoordinatorDashboard } from '@/features/coordinator/coordinator-dashboa
 
 export default function CoordinatorPage() {
   return (
-    <RouteGuard allowedRoles={['COORDINATOR']}>
+    <RouteGuard allowedRoles={['COORDINATOR', 'SUPER_ADMIN']}>
       <CoordinatorDashboard />
     </RouteGuard>
   );

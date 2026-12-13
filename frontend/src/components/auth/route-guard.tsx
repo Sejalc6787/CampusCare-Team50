@@ -27,12 +27,26 @@ export function RouteGuard({
     }
   }, [user, loading, allowedRoles, router]);
 
+  useEffect(() => {
+    const verifySessionOnBack = () => {
+      if (!loading && !user) {
+        router.replace('/login');
+      }
+    };
+    window.addEventListener('pageshow', verifySessionOnBack);
+    window.addEventListener('popstate', verifySessionOnBack);
+    return () => {
+      window.removeEventListener('pageshow', verifySessionOnBack);
+      window.removeEventListener('popstate', verifySessionOnBack);
+    };
+  }, [user, loading, router]);
+
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-background">
         <div className="flex flex-col items-center gap-3">
           <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-          <p className="text-sm text-muted-foreground">Loading CampusCare workspace…</p>
+          <p className="text-sm text-muted-foreground">Verifying CampusCare session…</p>
         </div>
       </div>
     );

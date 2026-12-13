@@ -8,7 +8,7 @@ export default async function DepartmentTaskDetailPage({
 }) {
   const { id } = await params;
   return (
-    <RouteGuard allowedRoles={['DEPARTMENT_STAFF']}>
+    <RouteGuard allowedRoles={['DEPARTMENT_STAFF', 'SUPER_ADMIN']}>
       <DepartmentTaskDetail taskId={id} />
     </RouteGuard>
   );

@@ -8,7 +8,7 @@ export default async function CoordinatorCaseDetailPage({
 }) {
   const { id } = await params;
   return (
-    <RouteGuard allowedRoles={['COORDINATOR']}>
+    <RouteGuard allowedRoles={['COORDINATOR', 'SUPER_ADMIN']}>
       <CoordinatorCaseDetail caseId={id} />
     </RouteGuard>
   );

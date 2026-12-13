@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useAuth } from '@/context/auth-context';
 import { useDebounce } from '@/hooks/use-debounce';
 import {
   AlertTriangle,
@@ -53,7 +54,9 @@ import {
 type ViewMode = 'all' | 'unassigned' | 'mine' | 'closed';
 
 export function CoordinatorDashboard() {
+  const { user } = useAuth();
   const router = useRouter();
+  const isCoordinator = user?.role === 'COORDINATOR';
   const [kpis, setKpis] = useState<CoordinatorKpis>({
     unassigned: 0,
     inReview: 0,
@@ -101,7 +104,16 @@ export function CoordinatorDashboard() {
     setError(null);
     try {
       const [kpiRes, listRes] = await Promise.all([
-        analyticsService.getCoordinatorKpis(),
+        isCoordinator
+          ? analyticsService.getCoordinatorKpis()
+          : Promise.resolve({
+              unassigned: 0,
+              inReview: 0,
+              active: 0,
+              waiting: 0,
+              overdue: 0,
+              readyToClose: 0,
+            }),
         casesService.list({
           view,
           q: query || undefined,
@@ -124,7 +136,7 @@ export function CoordinatorDashboard() {
     } finally {
       setLoading(false);
     }
-  }, [view, query, status, priority, departmentId, dateFrom, dateTo, sort, order, page]);
+  }, [isCoordinator, view, query, status, priority, departmentId, dateFrom, dateTo, sort, order, page]);
 
   const hasActiveFilters = Boolean(query || status || priority || departmentId || dateFrom || dateTo);
 
@@ -149,7 +161,8 @@ export function CoordinatorDashboard() {
       subtitle="Claim cases, dispatch department tasks, and orchestrate end-to-end resolution"
     >
       <div className="space-y-6">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
+        {isCoordinator && (
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
           <StatCard
             label="Unassigned"
             value={kpis.unassigned}
@@ -213,7 +226,8 @@ export function CoordinatorDashboard() {
             }}
             icon={<CheckCircle2 className="h-4 w-4" />}
           />
-        </div>
+          </div>
+        )}
 
         {error && (
           <Alert variant="destructive" onDismiss={() => setError(null)}>
