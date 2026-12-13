@@ -26,7 +26,7 @@ describe('API foundation', () => {
 
   it('accepts incoming backend environment names as aliases', () => {
     const result = validateEnv({
-      DATABASE_URL: 'postgresql://example:example@localhost:5432/unisync?schema=public',
+      DATABASE_URL: 'postgresql://example:example@localhost:5432/campuscare?schema=public',
       JWT_ACCESS_SECRET: 'a'.repeat(48),
       JWT_REFRESH_SECRET: 'b'.repeat(48),
       BACKEND_PORT: '4100',
@@ -49,7 +49,7 @@ describe('API foundation', () => {
       '30000000-0000-4000-8000-000000000002',
       '30000000-0000-4000-8000-000000000003',
     ];
-    expect(await prisma.user.count({ where: { email: { endsWith: '@unisync.test' } } })).toBe(12);
+    expect(await prisma.user.count({ where: { email: { endsWith: '@campuscare.test' } } })).toBe(12);
     expect(await prisma.department.count({ where: { code: { in: ['ACAD', 'COUNS', 'FIN', 'CAREER', 'WELF'] } } })).toBe(5);
     expect(await prisma.supportCategory.count({ where: { name: { in: ['Academic', 'Financial', 'Wellbeing', 'Career', 'Welfare', 'Other'] } } })).toBe(6);
     expect(await prisma.case.count({ where: { id: { in: seededCaseIds } } })).toBe(3);

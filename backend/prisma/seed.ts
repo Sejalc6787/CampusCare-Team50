@@ -22,9 +22,9 @@ const categoryNames = ['Academic','Financial','Wellbeing','Career','Welfare','Ot
 export async function seedBase(db: SeedClient = prisma) {
   for (const [index,[code,name,isSensitive]] of departments.entries()) await db.department.upsert({ where:{code}, update:{name,isSensitive,isActive:true}, create:{id:ids.departments[index],code,name,isSensitive} });
   const users = [
-    [ids.admin,'admin@unisync.test','Super','Admin',UserRole.SUPER_ADMIN], [ids.coordinator,'priya@unisync.test','Priya','Sharma',UserRole.COORDINATOR], [ids.coordinator2,'rohan@unisync.test','Rohan','Mehta',UserRole.COORDINATOR],
-    ...ids.staff.map((id,index)=>[id,['academic@','counselling@','finance@','career@','welfare@','academic2@'][index]+'unisync.test',['Aarav','Meera','Kabir','Isha','Dev','Nisha'][index],'Staff',UserRole.DEPARTMENT_STAFF] as const),
-    ...ids.students.map((id,index)=>[id,['rahul@','ananya@','karan@'][index]+'unisync.test',['Rahul','Ananya','Karan'][index],'Student',UserRole.STUDENT] as const),
+    [ids.admin,'admin@campuscare.test','Super','Admin',UserRole.SUPER_ADMIN], [ids.coordinator,'priya@campuscare.test','Priya','Sharma',UserRole.COORDINATOR], [ids.coordinator2,'rohan@campuscare.test','Rohan','Mehta',UserRole.COORDINATOR],
+    ...ids.staff.map((id,index)=>[id,['academic@','counselling@','finance@','career@','welfare@','academic2@'][index]+'campuscare.test',['Aarav','Meera','Kabir','Isha','Dev','Nisha'][index],'Staff',UserRole.DEPARTMENT_STAFF] as const),
+    ...ids.students.map((id,index)=>[id,['rahul@','ananya@','karan@'][index]+'campuscare.test',['Rahul','Ananya','Karan'][index],'Student',UserRole.STUDENT] as const),
   ] as const;
   for (const [id,email,firstName,lastName,role] of users) await db.user.upsert({where:{email},update:{firstName,lastName,role,passwordHash,isActive:true},create:{id,email,firstName,lastName,role,passwordHash}});
   for (let i=0;i<ids.students.length;i++) await db.student.upsert({where:{userId:ids.students[i]},update:{studentNumber:`DEMO-${i+1}`},create:{userId:ids.students[i],studentNumber:`DEMO-${i+1}`}});

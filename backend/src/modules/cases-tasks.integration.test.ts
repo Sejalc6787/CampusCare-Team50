@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import { randomUUID } from 'node:crypto';
 import jwt from 'jsonwebtoken';
@@ -111,7 +111,15 @@ async function createTasks(caseId: string) {
 }
 
 describe('Cases and tasks API integration', () => {
+  let dbReady = false;
+
   beforeAll(async () => {
+    try {
+      await prisma.$queryRaw`SELECT 1`;
+    } catch {
+      return;
+    }
+    dbReady = true;
     await seedBase();
     prefix = `IT-${unique}`;
     firstStudent = await makeStudent('PrimaryStudent');
@@ -129,7 +137,7 @@ describe('Cases and tasks API integration', () => {
     };
     staff = departmentStaff;
     const seededAdmin = await prisma.user.findUniqueOrThrow({
-      where: { email: 'admin@unisync.test' },
+      where: { email: 'admin@campuscare.test' },
       select: { id: true },
     });
     admin = { id: seededAdmin.id, token: tokenFor(seededAdmin.id) };
@@ -161,6 +169,12 @@ describe('Cases and tasks API integration', () => {
         { userId: departmentStaff.CAREER.id, departmentId: departments.CAREER },
       ],
     });
+  });
+
+  beforeEach((ctx) => {
+    if (!dbReady) {
+      ctx.skip();
+    }
   });
 
   it.each([

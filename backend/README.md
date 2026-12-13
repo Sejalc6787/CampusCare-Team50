@@ -2,7 +2,7 @@
 
 ## Local setup
 
-Requirements: Node.js 20, npm, and Docker Desktop. From the repository root, copy `.env.example` to `.env` if needed and set `DATABASE_URL` to `postgresql://postgres:postgres@localhost:5432/unisync?schema=public`. Generate both JWT values in PowerShell with `node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"` and paste a different result for `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET`.
+Requirements: Node.js 20, npm, and Docker Desktop. From the repository root, copy `.env.example` to `.env` if needed and set `DATABASE_URL` to `postgresql://campuscare:campuscare_dev_password@localhost:5432/campuscare?schema=public`. Generate both JWT values in PowerShell with `node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"` and paste a different result for `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET`.
 
 Run these commands from the repository root:
 
@@ -22,11 +22,11 @@ The API runs at `http://localhost:4000/api/v1`. Seed demo users all use password
 
 | Role | Email |
 |---|---|
-| Super admin | `admin@unisync.test` |
-| Coordinator | `priya@unisync.test` |
-| Coordinator | `rohan@unisync.test` |
-| Student | `rahul@unisync.test` |
-| Department staff | `academic@unisync.test`, `counselling@unisync.test`, `finance@unisync.test`, `career@unisync.test`, `welfare@unisync.test` |
+| Super admin | `admin@campuscare.test` |
+| Coordinator | `priya@campuscare.test` |
+| Coordinator | `rohan@campuscare.test` |
+| Student | `rahul@campuscare.test` |
+| Department staff | `academic@campuscare.test`, `counselling@campuscare.test`, `finance@campuscare.test`, `career@campuscare.test`, `welfare@campuscare.test` |
 
 Use `npm run demo:reset` from the repository root to reseed demo data. The overdue reminder job runs every 15 minutes outside test mode. Startup logs show the server and database status; overdue notifications are idempotent per task and recipient for 24 hours.
 
