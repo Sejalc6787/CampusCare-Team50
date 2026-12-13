@@ -20,7 +20,6 @@ import {
   Rocket,
   Server,
   ShieldCheck,
-  Star,
   UserCheck,
   UserCircle2,
   Users,
@@ -33,13 +32,6 @@ import { roleHomePath, roleLabel } from '@/lib/format';
 
 const CAMPUS_BACKDROP_IMG =
   'https://lh3.googleusercontent.com/aida/ALJJyrAPLH9HITSjrXPi3kaKGcLBEWCN7lDqoZnagGWzZKnfsb5OH0FL-951-xJ1oCmYSU0K6075OypfPbazc7mQoS13iQGO-i3ozb5NB1aUxhHvuwE13EAKdb0UxvVnvUGrmfiKvKfWBPEKqd58lNUdnVocB85DSxsj8ZgqMSm-5xXmqrappE_lwurJG7tYRJdHgdrRIfxUI0OO6ZLl53R8dtlaj1IzJJnedXtwfizBO5PWFlH0mVmge9si';
-
-const AVATAR_URLS = [
-  'https://lh3.googleusercontent.com/aida/ALJJyrBuotGqKMYJLTAtToGBbVszQf0J8bck65DDxciXhtZ9bJcVXzkKbETXnzGY5r9FMUqIFl6YTJi8e5QFiujFJhOVDcfx16O9tnXJE9EzLsVPExRL23kKzX1R0aAc3Cm-x8aNPg8kk6OLJY9-zK3ESgGGzRyN_MgzqGBgi6PQm_KyNaYL8PMc4AN_Lyi1C_OwFJwNlQ2EY5CwI9SsT6Aby4GMsAovEMUWLKPyI7eyoCPMZtmivl752an_mIs',
-  'https://lh3.googleusercontent.com/aida/ALJJyrCUnLFm4MjFRXlekiRmKZdA-p1o_KNvjW4lkbG69KUdDr21hmQdy8FrCtwcrrEiV9qZdCEuyfkyJRaHz1fAfJag84DJwRiDZfTYYpQDW7iHTEzLLK7AR8sy5AcQPJ6Kn3tcj48yClCebYZ4XHstzpKMxf9maKAtQVPfCMVIv7P4Y05QKy67C80xY2AtbkYA_6msvHNxvkFw8FZmz_J-UjnVrG5t2MJK8ROa4K7BjxULBjlrFkXU7x6TAlQ',
-  'https://lh3.googleusercontent.com/aida/ALJJyrCjzc5afZ__yUz9kIMZT_i44QzJ0i5z06NJTI-ZqIYdGa3iWbiDF_oVWSDSE4LEsPxys8Ke7fQmjYxQS9jdT-feHibBih-LK8sL91Cp-UU4NVeaiB-KEe1T9ZwUNlFE-3hyxSlvh-Pq_e7M9LAx5--TPKBwPSHMu_vV7N5EMCmcsRnzhmShkb81HSc98Edk0kv4gPczAeEKeDhGcjyIrUJ5p-faJLeMNVWvsOHKbK7iv3uxPzwIGlE3wA',
-  'https://lh3.googleusercontent.com/aida/ALJJyrCm2TgosDkM2OqVoqO18UvPLGf0DbedEFQkmCgAaXsKz_3P6swUQLkjM3DAlPkyji6dKhpGoNW_hPhSU3niwCP6kGZHUTXpVDJAnB3-ayR1K-3yjzWLma_xxhjs4HnDGPrqHSWYAdcFVnCsoHQuNf3CTA08aLsXkOoE5AZSXMt5WtaaZ0jW_RkfT6qxu--sUWul85qFh4z1vSPViFvI8vYIVC_N42iJQiDaU2v_aahn0S_oBbhOCT6yaWI',
-];
 
 const ARC_BADGES = [
   { title: 'Student Affairs', icon: Users, color: 'text-[#943700]', offset: 'translate-y-7' },
@@ -284,40 +276,11 @@ export default function HomePage() {
             </h1>
 
             {/* Hero Subtitle */}
-            <p className="mb-7 max-w-xl text-sm leading-relaxed text-[#434655] sm:text-base">
+            <p className="mb-8 max-w-xl text-sm leading-relaxed text-[#434655] sm:text-base">
               Connect students, departments, coordinators, and administrators in one centralized
               portal. Streamline case tracking, task assignment, and resolution without the
               runaround.
             </p>
-
-            {/* Social Proof Row */}
-            <div className="mb-6 inline-flex flex-wrap items-center justify-center gap-4 rounded-full bg-white/85 px-4 py-2 shadow-sm">
-              <div className="flex items-center -space-x-2.5">
-                {AVATAR_URLS.map((src, idx) => (
-                  <div
-                    key={idx}
-                    className="h-9 w-9 shrink-0 overflow-hidden rounded-full bg-[#EDEDF9] ring-2 ring-white"
-                  >
-                    <img
-                      src={src}
-                      alt={`CampusCare community member ${idx + 1}`}
-                      className="h-full w-full object-cover"
-                    />
-                  </div>
-                ))}
-              </div>
-
-              <div className="flex flex-col items-start">
-                <div className="flex items-center gap-0.5 text-[#F59E0B]" aria-label="Rated 5 out of 5">
-                  {Array.from({ length: 5 }).map((_, i) => (
-                    <Star key={i} className="h-4 w-4 fill-[#F59E0B]" aria-hidden="true" />
-                  ))}
-                </div>
-                <span className="text-xs font-semibold tabular-nums text-[#191B23]">
-                  Trusted by 4,800+ students &amp; staff
-                </span>
-              </div>
-            </div>
 
             {/* Primary CTA Button */}
             <div>
