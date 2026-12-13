@@ -13,6 +13,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
 import { Pagination } from '@/components/ui/pagination';
 import { Select } from '@/components/ui/select';
+import { TableSkeleton } from '@/components/ui/skeleton';
 import { StatusBadge } from '@/components/ui/status-badge';
 import {
   Table,
@@ -38,9 +39,12 @@ import {
 export function AdminCases() {
   const router = useRouter();
   const [departments, setDepartments] = useState<LookupOption[]>([]);
+  const [view, setView] = useState<'all' | 'unassigned' | 'closed'>('all');
   const [status, setStatus] = useState<CaseStatus | ''>('');
   const [priority, setPriority] = useState<Priority | ''>('');
   const [departmentId, setDepartmentId] = useState('');
+  const [sort, setSort] = useState<'createdAt' | 'submittedAt' | 'priority' | 'status'>('createdAt');
+  const [order, setOrder] = useState<'asc' | 'desc'>('desc');
   const [searchInput, setSearchInput] = useState('');
   const [query, setQuery] = useState('');
   const [directId, setDirectId] = useState('');
@@ -63,11 +67,13 @@ export function AdminCases() {
     setError(null);
     try {
       const res = await casesService.list({
-        view: 'all',
+        view,
         q: query || undefined,
-        status: status || undefined,
+        status: view === 'closed' ? undefined : status || undefined,
         priority: priority || undefined,
         departmentId: departmentId || undefined,
+        sort,
+        order,
         page,
         limit: 20,
       });
@@ -78,7 +84,17 @@ export function AdminCases() {
     } finally {
       setLoading(false);
     }
-  }, [query, status, priority, departmentId, page]);
+  }, [view, query, status, priority, departmentId, sort, order, page]);
+
+  const hasFilters = Boolean(query || status || priority || departmentId);
+  const clearFilters = () => {
+    setSearchInput('');
+    setQuery('');
+    setStatus('');
+    setPriority('');
+    setDepartmentId('');
+    setPage(1);
+  };
 
   useEffect(() => {
     void load();
@@ -95,84 +111,28 @@ export function AdminCases() {
         <Card>
           <CardHeader className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <form
-                className="flex flex-wrap items-center gap-2"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  setQuery(searchInput.trim());
-                  setPage(1);
-                }}
-              >
-                <div className="relative w-56">
-                  <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    placeholder="Case number…"
-                    className="pl-8"
-                    value={searchInput}
-                    onChange={(e) => setSearchInput(e.target.value)}
-                  />
-                </div>
-                <Select
-                  aria-label="Status filter"
-                  className="w-44"
-                  value={status}
-                  onChange={(e) => {
-                    setStatus(e.target.value as CaseStatus | '');
-                    setPage(1);
-                  }}
-                >
-                  <option value="">All statuses</option>
-                  {CASE_STATUSES.map((s) => (
-                    <option key={s} value={s}>
-                      {formatEnumLabel(s)}
-                    </option>
-                  ))}
-                </Select>
-                <Select
-                  aria-label="Priority filter"
-                  className="w-36"
-                  value={priority}
-                  onChange={(e) => {
-                    setPriority(e.target.value as Priority | '');
-                    setPage(1);
-                  }}
-                >
-                  <option value="">All priorities</option>
-                  {PRIORITIES.map((p) => (
-                    <option key={p} value={p}>
-                      {formatEnumLabel(p)}
-                    </option>
-                  ))}
-                </Select>
-                <Select
-                  aria-label="Department filter"
-                  className="w-44"
-                  value={departmentId}
-                  onChange={(e) => {
-                    setDepartmentId(e.target.value);
-                    setPage(1);
-                  }}
-                >
-                  <option value="">All departments</option>
-                  {departments.map((d) => (
-                    <option key={d.id} value={d.id}>
-                      {d.name}
-                    </option>
-                  ))}
-                </Select>
-                <Button type="submit" size="sm" variant="secondary">
-                  Filter
-                </Button>
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="outline"
-                  aria-label="Refresh"
-                  onClick={() => void load()}
-                >
-                  <RefreshCw className="h-4 w-4" />
-                </Button>
-              </form>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {(
+                  [
+                    ['all', 'All Cases'],
+                    ['unassigned', 'Unassigned'],
+                    ['closed', 'Closed'],
+                  ] as const
+                ).map(([v, label]) => (
+                  <Button
+                    key={v}
+                    type="button"
+                    size="sm"
+                    variant={view === v ? 'default' : 'outline'}
+                    onClick={() => {
+                      setView(v);
+                      setPage(1);
+                    }}
+                  >
+                    {label}
+                  </Button>
+                ))}
+              </div>
 
               <form
                 className="flex items-center gap-2"
@@ -192,11 +152,114 @@ export function AdminCases() {
                 </Button>
               </form>
             </div>
+
+            <form
+              className="flex flex-wrap items-center gap-2"
+              onSubmit={(e) => {
+                e.preventDefault();
+                setQuery(searchInput.trim());
+                setPage(1);
+              }}
+            >
+              <div className="relative w-52">
+                <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                <Input
+                  placeholder="Case number…"
+                  className="pl-8"
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
+                />
+              </div>
+              <Select
+                aria-label="Status filter"
+                className="w-40"
+                disabled={view === 'closed'}
+                value={status}
+                onChange={(e) => {
+                  setStatus(e.target.value as CaseStatus | '');
+                  setPage(1);
+                }}
+              >
+                <option value="">All statuses</option>
+                {CASE_STATUSES.map((s) => (
+                  <option key={s} value={s}>
+                    {formatEnumLabel(s)}
+                  </option>
+                ))}
+              </Select>
+              <Select
+                aria-label="Priority filter"
+                className="w-36"
+                value={priority}
+                onChange={(e) => {
+                  setPriority(e.target.value as Priority | '');
+                  setPage(1);
+                }}
+              >
+                <option value="">All priorities</option>
+                {PRIORITIES.map((p) => (
+                  <option key={p} value={p}>
+                    {formatEnumLabel(p)}
+                  </option>
+                ))}
+              </Select>
+              <Select
+                aria-label="Department filter"
+                className="w-44"
+                value={departmentId}
+                onChange={(e) => {
+                  setDepartmentId(e.target.value);
+                  setPage(1);
+                }}
+              >
+                <option value="">All departments</option>
+                {departments.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name}
+                  </option>
+                ))}
+              </Select>
+              <Select
+                aria-label="Sort cases"
+                className="w-40"
+                value={`${sort}:${order}`}
+                onChange={(e) => {
+                  const [nextSort, nextOrder] = e.target.value.split(':') as [
+                    'createdAt' | 'submittedAt' | 'priority' | 'status',
+                    'asc' | 'desc',
+                  ];
+                  setSort(nextSort);
+                  setOrder(nextOrder);
+                }}
+              >
+                <option value="createdAt:desc">Newest first</option>
+                <option value="createdAt:asc">Oldest first</option>
+                <option value="priority:desc">Priority high→low</option>
+                <option value="status:asc">Status A→Z</option>
+              </Select>
+              <Button type="submit" size="sm" variant="secondary">
+                Filter
+              </Button>
+              {hasFilters && (
+                <Button type="button" size="sm" variant="ghost" onClick={clearFilters}>
+                  Clear
+                </Button>
+              )}
+              <Button
+                type="button"
+                size="icon"
+                variant="outline"
+                aria-label="Refresh"
+                onClick={() => void load()}
+              >
+                <RefreshCw className="h-4 w-4" />
+              </Button>
+            </form>
           </CardHeader>
 
           <CardContent className="p-0">
             {loading ? (
-              <div className="p-10 text-center text-sm text-muted-foreground">Loading cases…</div>
+              <TableSkeleton rows={6} columns={7} />
             ) : items.length === 0 ? (
               <div className="p-6">
                 <EmptyState title="No cases found" description="Try adjusting your filters." />

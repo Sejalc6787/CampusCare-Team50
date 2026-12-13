@@ -19,6 +19,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
 import { Pagination } from '@/components/ui/pagination';
 import { Select } from '@/components/ui/select';
+import { TableSkeleton } from '@/components/ui/skeleton';
 import { StatCard } from '@/components/ui/stat-card';
 import { StatusBadge } from '@/components/ui/status-badge';
 import {
@@ -220,6 +221,23 @@ export function DepartmentDashboard() {
               <Button type="submit" size="sm" variant="secondary">
                 Search
               </Button>
+              {(assigned || status || overdueOnly || query) && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    setAssigned('');
+                    setStatus('');
+                    setOverdueOnly(false);
+                    setSearchInput('');
+                    setQuery('');
+                    setPage(1);
+                  }}
+                >
+                  Clear
+                </Button>
+              )}
               <Button
                 type="button"
                 variant="outline"
@@ -234,9 +252,7 @@ export function DepartmentDashboard() {
 
           <CardContent className="p-0">
             {loading ? (
-              <div className="p-10 text-center text-sm text-muted-foreground">
-                Loading department queue…
-              </div>
+              <TableSkeleton rows={5} columns={6} />
             ) : items.length === 0 ? (
               <div className="p-6">
                 <EmptyState

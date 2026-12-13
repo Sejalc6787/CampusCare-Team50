@@ -18,6 +18,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Pagination } from '@/components/ui/pagination';
 import { Select } from '@/components/ui/select';
+import { TableSkeleton } from '@/components/ui/skeleton';
 import { StatCard } from '@/components/ui/stat-card';
 import { StatusBadge } from '@/components/ui/status-badge';
 import {
@@ -142,6 +143,19 @@ export function StudentDashboard() {
                   </option>
                 ))}
               </Select>
+              {statusFilter && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setStatusFilter('');
+                    setPage(1);
+                  }}
+                >
+                  Clear
+                </Button>
+              )}
               <Button
                 type="button"
                 variant="outline"
@@ -156,9 +170,7 @@ export function StudentDashboard() {
 
           <CardContent className="p-0">
             {loading ? (
-              <div className="p-10 text-center text-sm text-muted-foreground">
-                Loading your support cases…
-              </div>
+              <TableSkeleton rows={5} columns={5} />
             ) : items.length === 0 ? (
               <div className="p-6">
                 <EmptyState
