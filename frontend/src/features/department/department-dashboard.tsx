@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
+import { useDebounce } from '@/hooks/use-debounce';
 import {
   AlertTriangle,
   ClipboardCheck,
@@ -53,6 +54,7 @@ export function DepartmentDashboard() {
   const [overdueOnly, setOverdueOnly] = useState(false);
   const [searchInput, setSearchInput] = useState('');
   const [query, setQuery] = useState('');
+  const debouncedSearch = useDebounce(searchInput, 350);
   const [page, setPage] = useState(1);
 
   const [items, setItems] = useState<TaskListItem[]>([]);
@@ -61,6 +63,11 @@ export function DepartmentDashboard() {
   const [claimingId, setClaimingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
+
+  useEffect(() => {
+    setQuery(debouncedSearch.trim());
+    setPage(1);
+  }, [debouncedSearch]);
 
   const loadData = useCallback(async () => {
     setLoading(true);

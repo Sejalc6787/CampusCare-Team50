@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useDebounce } from '@/hooks/use-debounce';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -73,6 +74,7 @@ export function CoordinatorDashboard() {
   const [order, setOrder] = useState<'asc' | 'desc'>('desc');
   const [searchInput, setSearchInput] = useState('');
   const [query, setQuery] = useState('');
+  const debouncedSearch = useDebounce(searchInput, 350);
   const [page, setPage] = useState(1);
 
   const [directCaseId, setDirectCaseId] = useState('');
@@ -88,6 +90,11 @@ export function CoordinatorDashboard() {
       .then(setDepartments)
       .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    setQuery(debouncedSearch.trim());
+    setPage(1);
+  }, [debouncedSearch]);
 
   const loadData = useCallback(async () => {
     setLoading(true);

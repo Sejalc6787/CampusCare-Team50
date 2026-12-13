@@ -44,6 +44,7 @@ export function AdminDepartments() {
   // Members dialog
   const [membersDept, setMembersDept] = useState<AdminDepartment | null>(null);
   const [addMemberUserId, setAddMemberUserId] = useState('');
+  const [confirmRemoveMember, setConfirmRemoveMember] = useState<AdminUser | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -342,19 +343,7 @@ export function AdminDepartments() {
                         variant="ghost"
                         className="text-muted-foreground hover:text-destructive"
                         disabled={busy}
-                        onClick={async () => {
-                          setBusy(true);
-                          setError(null);
-                          try {
-                            await adminService.removeDepartmentMember(membersDept.id, member.id);
-                            setSuccess(`Removed ${member.firstName} ${member.lastName}.`);
-                            await load();
-                          } catch (err) {
-                            setError(formatApiError(err));
-                          } finally {
-                            setBusy(false);
-                          }
-                        }}
+                        onClick={() => setConfirmRemoveMember(member)}
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>
@@ -400,6 +389,52 @@ export function AdminDepartments() {
                   </Button>
                 </div>
               )}
+            </div>
+          )}
+        </Dialog>
+        {/* Confirm Remove Member Dialog */}
+        <Dialog
+          open={Boolean(confirmRemoveMember && membersDept)}
+          onClose={() => setConfirmRemoveMember(null)}
+          title="Remove Staff Member"
+          description={
+            confirmRemoveMember && membersDept
+              ? `Remove ${confirmRemoveMember.firstName} ${confirmRemoveMember.lastName} from ${membersDept.name}?`
+              : undefined
+          }
+        >
+          {confirmRemoveMember && membersDept && (
+            <div className="flex justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setConfirmRemoveMember(null)}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                disabled={busy}
+                onClick={async () => {
+                  const member = confirmRemoveMember;
+                  const dept = membersDept;
+                  setConfirmRemoveMember(null);
+                  setBusy(true);
+                  setError(null);
+                  try {
+                    await adminService.removeDepartmentMember(dept.id, member.id);
+                    setSuccess(`Removed ${member.firstName} ${member.lastName}.`);
+                    await load();
+                  } catch (err) {
+                    setError(formatApiError(err));
+                  } finally {
+                    setBusy(false);
+                  }
+                }}
+              >
+                Remove Member
+              </Button>
             </div>
           )}
         </Dialog>

@@ -71,6 +71,7 @@ export function CoordinatorCaseDetail({ caseId }: { caseId: string }) {
   const [activeDialog, setActiveDialog] = useState<
     null | 'request-info' | 'reject' | 'escalate' | 'close' | 'reopen' | 'create-tasks'
   >(null);
+  const [confirmRemoveDept, setConfirmRemoveDept] = useState<LookupOption | null>(null);
   const [dialogInput, setDialogInput] = useState('');
   const [closeInternalNote, setCloseInternalNote] = useState('');
   const [reopenFollowUpId, setReopenFollowUpId] = useState<string | undefined>(undefined);
@@ -583,11 +584,7 @@ export function CoordinatorCaseDetail({ caseId }: { caseId: string }) {
                               className="h-7 w-7 text-muted-foreground hover:text-destructive"
                               aria-label={`Remove ${d.name}`}
                               disabled={busy}
-                              onClick={() =>
-                                void runAction(async () => {
-                                  await casesService.removeDepartment(caseData.id, d.id);
-                                }, `Removed ${d.name} from case.`)
-                              }
+                              onClick={() => setConfirmRemoveDept(d)}
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </Button>
@@ -1018,6 +1015,44 @@ export function CoordinatorCaseDetail({ caseId }: { caseId: string }) {
                 </Button>
               </div>
             </form>
+          </Dialog>
+
+          {/* Confirm Remove Department Dialog */}
+          <Dialog
+            open={Boolean(confirmRemoveDept)}
+            onClose={() => setConfirmRemoveDept(null)}
+            title="Remove Department from Case"
+            description={
+              confirmRemoveDept
+                ? `Remove "${confirmRemoveDept.name}" from ${caseData.caseNumber}? This is only allowed if the department has no open tasks.`
+                : undefined
+            }
+          >
+            {confirmRemoveDept && (
+              <div className="flex justify-end gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setConfirmRemoveDept(null)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  disabled={busy}
+                  onClick={() => {
+                    const dept = confirmRemoveDept;
+                    setConfirmRemoveDept(null);
+                    void runAction(async () => {
+                      await casesService.removeDepartment(caseData.id, dept.id);
+                    }, `Removed ${dept.name} from case.`);
+                  }}
+                >
+                  Remove Department
+                </Button>
+              </div>
+            )}
           </Dialog>
 
           {/* Task Management Modal */}
