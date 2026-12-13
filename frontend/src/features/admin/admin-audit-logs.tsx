@@ -1,15 +1,17 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { RefreshCw, Search } from 'lucide-react';
+import { Eye, RefreshCw, Search } from 'lucide-react';
 import { AppShell } from '@/components/layout/app-shell';
 import { Alert } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { Dialog } from '@/components/ui/dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
 import { Pagination } from '@/components/ui/pagination';
 import { Select } from '@/components/ui/select';
+import { TableSkeleton } from '@/components/ui/skeleton';
 import { StatusBadge } from '@/components/ui/status-badge';
 import {
   Table,
@@ -26,14 +28,19 @@ import type { AuditLogItem } from '@/types';
 
 export function AdminAuditLogs() {
   const [actionInput, setActionInput] = useState('');
+  const [actorInput, setActorInput] = useState('');
   const [action, setAction] = useState('');
+  const [actor, setActor] = useState('');
   const [resourceType, setResourceType] = useState('');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
   const [page, setPage] = useState(1);
 
   const [items, setItems] = useState<AuditLogItem[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [selectedLog, setSelectedLog] = useState<AuditLogItem | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -41,7 +48,10 @@ export function AdminAuditLogs() {
     try {
       const res = await adminService.listAuditLogs({
         action: action || undefined,
+        actor: actor || undefined,
         resourceType: resourceType || undefined,
+        dateFrom: dateFrom || undefined,
+        dateTo: dateTo || undefined,
         page,
         limit: 25,
       });
@@ -52,11 +62,24 @@ export function AdminAuditLogs() {
     } finally {
       setLoading(false);
     }
-  }, [action, resourceType, page]);
+  }, [action, actor, resourceType, dateFrom, dateTo, page]);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  const hasFilters = Boolean(action || actor || resourceType || dateFrom || dateTo);
+
+  const clearFilters = () => {
+    setActionInput('');
+    setActorInput('');
+    setAction('');
+    setActor('');
+    setResourceType('');
+    setDateFrom('');
+    setDateTo('');
+    setPage(1);
+  };
 
   return (
     <AppShell
@@ -67,28 +90,36 @@ export function AdminAuditLogs() {
         {error && <Alert variant="destructive">{error}</Alert>}
 
         <Card>
-          <CardHeader>
+          <CardHeader className="space-y-3">
             <form
               className="flex flex-wrap items-center gap-2"
               onSubmit={(e) => {
                 e.preventDefault();
                 setAction(actionInput.trim());
+                setActor(actorInput.trim());
                 setPage(1);
               }}
             >
-              <div className="relative min-w-[220px] flex-1">
+              <div className="relative min-w-[200px] flex-1">
                 <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                 <Input
-                  placeholder="Filter by event type (e.g. CASE_CLOSED, ROLE_CHANGED)…"
+                  placeholder="Event type (e.g. CASE_CLOSED, ROLE_CHANGED)…"
                   className="pl-8"
                   value={actionInput}
                   onChange={(e) => setActionInput(e.target.value)}
                 />
               </div>
 
+              <Input
+                placeholder="Actor UUID (optional)…"
+                className="w-52 font-mono text-xs"
+                value={actorInput}
+                onChange={(e) => setActorInput(e.target.value)}
+              />
+
               <Select
                 aria-label="Resource type"
-                className="w-44"
+                className="w-40"
                 value={resourceType}
                 onChange={(e) => {
                   setResourceType(e.target.value);
@@ -110,13 +141,45 @@ export function AdminAuditLogs() {
                 <RefreshCw className="h-4 w-4" />
               </Button>
             </form>
+
+            <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+              <label className="flex items-center gap-1.5">
+                <span>From</span>
+                <Input
+                  type="date"
+                  aria-label="Audit logs from date"
+                  className="h-8 w-36 text-xs"
+                  value={dateFrom}
+                  onChange={(e) => {
+                    setDateFrom(e.target.value);
+                    setPage(1);
+                  }}
+                />
+              </label>
+              <label className="flex items-center gap-1.5">
+                <span>To</span>
+                <Input
+                  type="date"
+                  aria-label="Audit logs to date"
+                  className="h-8 w-36 text-xs"
+                  value={dateTo}
+                  onChange={(e) => {
+                    setDateTo(e.target.value);
+                    setPage(1);
+                  }}
+                />
+              </label>
+              {hasFilters && (
+                <Button type="button" size="sm" variant="ghost" onClick={clearFilters}>
+                  Clear filters
+                </Button>
+              )}
+            </div>
           </CardHeader>
 
           <CardContent className="p-0">
             {loading ? (
-              <div className="p-10 text-center text-sm text-muted-foreground">
-                Loading audit logs…
-              </div>
+              <TableSkeleton rows={6} columns={4} />
             ) : items.length === 0 ? (
               <div className="p-6">
                 <EmptyState title="No audit events matched" />
@@ -129,7 +192,8 @@ export function AdminAuditLogs() {
                       <TableHead>Timestamp</TableHead>
                       <TableHead>Event</TableHead>
                       <TableHead>Actor ID</TableHead>
-                      <TableHead>Details</TableHead>
+                      <TableHead>Metadata Preview</TableHead>
+                      <TableHead className="text-right">Details</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -149,6 +213,17 @@ export function AdminAuditLogs() {
                             {log.metadata ? JSON.stringify(log.metadata) : '—'}
                           </code>
                         </TableCell>
+                        <TableCell className="text-right">
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setSelectedLog(log)}
+                          >
+                            <Eye className="h-3.5 w-3.5" />
+                            Inspect
+                          </Button>
+                        </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -158,6 +233,48 @@ export function AdminAuditLogs() {
             )}
           </CardContent>
         </Card>
+
+        <Dialog
+          open={Boolean(selectedLog)}
+          onClose={() => setSelectedLog(null)}
+          title={selectedLog ? `Audit Event — ${selectedLog.eventType}` : 'Audit Event'}
+          description={selectedLog ? formatDateTime(selectedLog.createdAt) : undefined}
+          maxWidthClass="max-w-xl"
+        >
+          {selectedLog && (
+            <div className="space-y-3 text-xs">
+              <div className="grid gap-2 rounded-lg border bg-muted/30 p-3 sm:grid-cols-2">
+                <div>
+                  <span className="text-muted-foreground">Event ID:</span>
+                  <p className="font-mono text-foreground">{selectedLog.id}</p>
+                </div>
+                <div>
+                  <span className="text-muted-foreground">Actor ID:</span>
+                  <p className="font-mono text-foreground">{selectedLog.actorId ?? 'System'}</p>
+                </div>
+                {selectedLog.caseId && (
+                  <div>
+                    <span className="text-muted-foreground">Case ID:</span>
+                    <p className="font-mono text-foreground">{selectedLog.caseId}</p>
+                  </div>
+                )}
+                {selectedLog.taskId && (
+                  <div>
+                    <span className="text-muted-foreground">Task ID:</span>
+                    <p className="font-mono text-foreground">{selectedLog.taskId}</p>
+                  </div>
+                )}
+              </div>
+
+              <div>
+                <p className="mb-1 font-semibold text-foreground">Metadata JSON</p>
+                <pre className="max-h-72 overflow-auto rounded-lg border bg-slate-950 p-3 font-mono text-[11px] text-slate-100">
+                  {JSON.stringify(selectedLog.metadata ?? {}, null, 2)}
+                </pre>
+              </div>
+            </div>
+          )}
+        </Dialog>
       </div>
     </AppShell>
   );

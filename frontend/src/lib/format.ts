@@ -61,6 +61,14 @@ export function isOverdue(dueAt?: string | null, status?: string): boolean {
   return new Date(dueAt).getTime() < Date.now();
 }
 
+export function isoToDatetimeLocal(iso?: string | null): string {
+  if (!iso) return toDatetimeLocalValue(3);
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return toDatetimeLocalValue(3);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
 export function toDatetimeLocalValue(daysAhead = 3): string {
   const date = new Date(Date.now() + daysAhead * 24 * 60 * 60 * 1000);
   date.setMinutes(0, 0, 0);

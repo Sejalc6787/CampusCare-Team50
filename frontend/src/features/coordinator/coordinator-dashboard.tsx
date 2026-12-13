@@ -22,6 +22,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
 import { Pagination } from '@/components/ui/pagination';
 import { Select } from '@/components/ui/select';
+import { TableSkeleton } from '@/components/ui/skeleton';
 import { StatCard } from '@/components/ui/stat-card';
 import { StatusBadge } from '@/components/ui/status-badge';
 import {
@@ -65,6 +66,8 @@ export function CoordinatorDashboard() {
   const [status, setStatus] = useState<CaseStatus | ''>('');
   const [priority, setPriority] = useState<Priority | ''>('');
   const [departmentId, setDepartmentId] = useState('');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
   const [sort, setSort] = useState<'createdAt' | 'submittedAt' | 'priority' | 'status'>('createdAt');
   const [order, setOrder] = useState<'asc' | 'desc'>('desc');
   const [searchInput, setSearchInput] = useState('');
@@ -97,6 +100,8 @@ export function CoordinatorDashboard() {
           status: view === 'closed' ? undefined : status || undefined,
           priority: priority || undefined,
           departmentId: departmentId || undefined,
+          dateFrom: dateFrom || undefined,
+          dateTo: dateTo || undefined,
           sort,
           order,
           page,
@@ -111,7 +116,20 @@ export function CoordinatorDashboard() {
     } finally {
       setLoading(false);
     }
-  }, [view, query, status, priority, departmentId, sort, order, page]);
+  }, [view, query, status, priority, departmentId, dateFrom, dateTo, sort, order, page]);
+
+  const hasActiveFilters = Boolean(query || status || priority || departmentId || dateFrom || dateTo);
+
+  const clearFilters = () => {
+    setSearchInput('');
+    setQuery('');
+    setStatus('');
+    setPriority('');
+    setDepartmentId('');
+    setDateFrom('');
+    setDateTo('');
+    setPage(1);
+  };
 
   useEffect(() => {
     void loadData();
@@ -307,13 +325,45 @@ export function CoordinatorDashboard() {
                 </Button>
               </div>
             </form>
+
+            <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+              <label className="flex items-center gap-1.5">
+                <span>From</span>
+                <Input
+                  type="date"
+                  aria-label="Submitted from date"
+                  className="h-8 w-36 text-xs"
+                  value={dateFrom}
+                  onChange={(e) => {
+                    setDateFrom(e.target.value);
+                    setPage(1);
+                  }}
+                />
+              </label>
+              <label className="flex items-center gap-1.5">
+                <span>To</span>
+                <Input
+                  type="date"
+                  aria-label="Submitted to date"
+                  className="h-8 w-36 text-xs"
+                  value={dateTo}
+                  onChange={(e) => {
+                    setDateTo(e.target.value);
+                    setPage(1);
+                  }}
+                />
+              </label>
+              {hasActiveFilters && (
+                <Button type="button" size="sm" variant="ghost" onClick={clearFilters}>
+                  Clear filters
+                </Button>
+              )}
+            </div>
           </CardHeader>
 
           <CardContent className="p-0">
             {loading ? (
-              <div className="p-10 text-center text-sm text-muted-foreground">
-                Loading cases…
-              </div>
+              <TableSkeleton rows={6} columns={7} />
             ) : items.length === 0 ? (
               <div className="p-6">
                 <EmptyState

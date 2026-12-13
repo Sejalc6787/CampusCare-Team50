@@ -13,6 +13,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Pagination } from '@/components/ui/pagination';
 import { Select } from '@/components/ui/select';
+import { TableSkeleton } from '@/components/ui/skeleton';
 import {
   Table,
   TableBody,
@@ -34,6 +35,7 @@ export function AdminUsers() {
 
   const [roleFilter, setRoleFilter] = useState<UserRole | ''>('');
   const [activeFilter, setActiveFilter] = useState<'' | 'true' | 'false'>('');
+  const [departmentFilter, setDepartmentFilter] = useState('');
   const [searchInput, setSearchInput] = useState('');
   const [query, setQuery] = useState('');
 
@@ -76,6 +78,7 @@ export function AdminUsers() {
           q: query || undefined,
           role: roleFilter || undefined,
           active: activeFilter === '' ? undefined : activeFilter === 'true',
+          departmentId: departmentFilter || undefined,
         }),
       ]);
       setDepartments(depts);
@@ -86,7 +89,18 @@ export function AdminUsers() {
     } finally {
       setLoading(false);
     }
-  }, [page, query, roleFilter, activeFilter]);
+  }, [page, query, roleFilter, activeFilter, departmentFilter]);
+
+  const deptNameById = new Map(departments.map((d) => [d.id, d.name]));
+  const hasFilters = Boolean(query || roleFilter || activeFilter || departmentFilter);
+  const clearFilters = () => {
+    setSearchInput('');
+    setQuery('');
+    setRoleFilter('');
+    setActiveFilter('');
+    setDepartmentFilter('');
+    setPage(1);
+  };
 
   useEffect(() => {
     void load();
@@ -173,9 +187,31 @@ export function AdminUsers() {
                 <option value="false">Disabled</option>
               </Select>
 
+              <Select
+                aria-label="Filter by department"
+                className="w-44"
+                value={departmentFilter}
+                onChange={(e) => {
+                  setDepartmentFilter(e.target.value);
+                  setPage(1);
+                }}
+              >
+                <option value="">All departments</option>
+                {departments.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name}
+                  </option>
+                ))}
+              </Select>
+
               <Button type="submit" size="sm" variant="secondary">
                 Search
               </Button>
+              {hasFilters && (
+                <Button type="button" size="sm" variant="ghost" onClick={clearFilters}>
+                  Clear
+                </Button>
+              )}
               <Button type="button" size="icon" variant="outline" onClick={() => void load()}>
                 <RefreshCw className="h-4 w-4" />
               </Button>
@@ -184,7 +220,7 @@ export function AdminUsers() {
 
           <CardContent className="p-0">
             {loading ? (
-              <div className="p-10 text-center text-sm text-muted-foreground">Loading users…</div>
+              <TableSkeleton rows={6} columns={5} />
             ) : users.length === 0 ? (
               <div className="p-6">
                 <EmptyState title="No users found" description="Try clearing your search filters." />
@@ -226,9 +262,13 @@ export function AdminUsers() {
                             u.coordinatorScopes.some((s) => s.scopeType === 'UNIVERSITY') ? (
                               <Badge variant="outline">University-wide</Badge>
                             ) : u.coordinatorScopes.length > 0 ? (
-                              <Badge variant="outline">
-                                {u.coordinatorScopes.length} Department(s)
-                              </Badge>
+                              <div className="flex flex-wrap gap-1">
+                                {u.coordinatorScopes.map((s) => (
+                                  <Badge key={s.id} variant="outline" className="text-[11px]">
+                                    {(s.departmentId && deptNameById.get(s.departmentId)) || 'Department'}
+                                  </Badge>
+                                ))}
+                              </div>
                             ) : (
                               <span>No scope assigned</span>
                             )

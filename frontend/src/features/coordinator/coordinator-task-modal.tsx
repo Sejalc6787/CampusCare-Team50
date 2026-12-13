@@ -10,7 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { Textarea } from '@/components/ui/textarea';
-import { formatDateTime, formatEnumLabel, toDatetimeLocalValue } from '@/lib/format';
+import { formatDateTime, formatEnumLabel, isoToDatetimeLocal } from '@/lib/format';
 import { formatApiError } from '@/services/api';
 import { tasksService } from '@/services/tasks.service';
 import {
@@ -62,9 +62,7 @@ export function CoordinatorTaskModal({
       setTitle(data.title);
       setInstructions(data.instructions ?? '');
       setPriority(data.priority);
-      setDueAt(
-        data.dueAt ? new Date(data.dueAt).toISOString().slice(0, 16) : toDatetimeLocalValue(3),
-      );
+      setDueAt(isoToDatetimeLocal(data.dueAt));
     } catch (err) {
       setError(formatApiError(err, 'Unable to load task details.'));
     } finally {
