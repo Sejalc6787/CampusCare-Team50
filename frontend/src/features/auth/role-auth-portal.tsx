@@ -80,6 +80,29 @@ const ROLE_OPTIONS: RoleMeta[] = [
   },
 ];
 
+const DEMO_PASSWORD = 'Password@123';
+
+const DEMO_ACCOUNTS: Record<UserRole, Array<{ label: string; email: string }>> = {
+  STUDENT: [
+    { label: 'Rahul Student', email: 'rahul@campuscare.test' },
+    { label: 'Ananya Student', email: 'ananya@campuscare.test' },
+    { label: 'Karan Student', email: 'karan@campuscare.test' },
+  ],
+  DEPARTMENT_STAFF: [
+    { label: 'Academic Support', email: 'academic@campuscare.test' },
+    { label: 'Academic Support (2nd Staff)', email: 'academic2@campuscare.test' },
+    { label: 'Counselling & Wellbeing (Sensitive)', email: 'counselling@campuscare.test' },
+    { label: 'Financial Assistance', email: 'finance@campuscare.test' },
+    { label: 'Career Guidance', email: 'career@campuscare.test' },
+    { label: 'Student Welfare', email: 'welfare@campuscare.test' },
+  ],
+  COORDINATOR: [
+    { label: 'Priya Sharma', email: 'priya@campuscare.test' },
+    { label: 'Rohan Mehta', email: 'rohan@campuscare.test' },
+  ],
+  SUPER_ADMIN: [{ label: 'Super Admin', email: 'admin@campuscare.test' }],
+};
+
 function parseRoleParam(raw: string | null): UserRole | null {
   if (!raw) return null;
   const upper = raw.toUpperCase() as UserRole;
@@ -440,6 +463,34 @@ const CAMPUS_BACKDROP_IMG = '/images/campus-backdrop.jpg';
                       <LogIn className="h-4 w-4" />
                       {submitting ? 'Verifying credentials…' : `Sign In as ${activeMeta.title}`}
                     </Button>
+
+                    {/* Demo Credentials Quick-Fill for Testing & Deployment */}
+                    <div className="rounded-lg border border-[#EDEDF9] bg-[#FAF8FF] p-3">
+                      <div className="mb-2 flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-semibold uppercase tracking-wide text-[#434655]">
+                          Demo Accounts (Click to Fill)
+                        </span>
+                        <span className="font-mono text-[10px] text-muted-foreground">
+                          Pass: {DEMO_PASSWORD}
+                        </span>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {DEMO_ACCOUNTS[activeMeta.role].map((acct) => (
+                          <button
+                            key={acct.email}
+                            type="button"
+                            onClick={() => {
+                              setEmail(acct.email);
+                              setPassword(DEMO_PASSWORD);
+                              setError(null);
+                            }}
+                            className="rounded-md border border-[#DFE1F4] bg-white px-2.5 py-1 text-left text-[11px] font-medium text-[#191B23] transition-colors hover:border-[#2463EB] hover:bg-[#F3F3FE] hover:text-[#004BC6]"
+                          >
+                            {acct.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
                   </form>
                 ) : (
                   <form onSubmit={handleStudentRegister} className="space-y-4">
