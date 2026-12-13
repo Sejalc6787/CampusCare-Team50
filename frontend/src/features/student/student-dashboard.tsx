@@ -123,6 +123,27 @@ export function StudentDashboard() {
 
         {error && <Alert variant="destructive">{error}</Alert>}
 
+        {summaryCounts.actionNeeded > 0 && statusFilter !== 'WAITING_FOR_STUDENT' && (
+          <Alert variant="warning" className="flex flex-wrap items-center justify-between gap-3">
+            <span>
+              <strong>{summaryCounts.actionNeeded}</strong> case
+              {summaryCounts.actionNeeded === 1 ? ' needs' : 's need'} your reply so your
+              coordinator can continue processing your request.
+            </span>
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                setStatusFilter('WAITING_FOR_STUDENT');
+                setPage(1);
+              }}
+            >
+              View Action Needed
+            </Button>
+          </Alert>
+        )}
+
         <Card>
           <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <CardTitle className="text-base">Support Case History</CardTitle>

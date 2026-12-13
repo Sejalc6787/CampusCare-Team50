@@ -10,6 +10,7 @@ import {
   HelpCircle,
   MessageSquare,
   Plus,
+  RefreshCw,
   RotateCcw,
   Send,
   Trash2,
@@ -25,6 +26,7 @@ import { Dialog } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
+import { Skeleton } from '@/components/ui/skeleton';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { Textarea } from '@/components/ui/textarea';
 import { Timeline } from '@/components/ui/timeline';
@@ -156,16 +158,33 @@ export function CoordinatorCaseDetail({ caseId }: { caseId: string }) {
       title={caseData ? `${caseData.caseNumber}` : 'Case Orchestration'}
       subtitle={caseData?.summary}
       actions={
-        <Button asChild variant="outline" size="sm">
-          <Link href="/coordinator">
-            <ArrowLeft className="h-4 w-4" />
-            Workbench
-          </Link>
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            aria-label="Refresh case"
+            onClick={() => void loadData()}
+          >
+            <RefreshCw className="h-4 w-4" />
+          </Button>
+          <Button asChild variant="outline" size="sm">
+            <Link href="/coordinator">
+              <ArrowLeft className="h-4 w-4" />
+              Workbench
+            </Link>
+          </Button>
+        </div>
       }
     >
       {loading ? (
-        <div className="p-10 text-center text-sm text-muted-foreground">Loading case…</div>
+        <div className="space-y-6">
+          <Skeleton className="h-40 w-full rounded-xl" />
+          <div className="grid gap-6 lg:grid-cols-3">
+            <Skeleton className="h-64 w-full rounded-xl lg:col-span-2" />
+            <Skeleton className="h-64 w-full rounded-xl" />
+          </div>
+        </div>
       ) : !caseData ? (
         <Alert variant="destructive">{error ?? 'Case not found.'}</Alert>
       ) : (

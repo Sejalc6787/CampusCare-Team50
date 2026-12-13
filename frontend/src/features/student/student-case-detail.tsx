@@ -2,13 +2,14 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, CheckCircle2, FilePlus2, MessageSquare, Send } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, FilePlus2, MessageSquare, RefreshCw, Send } from 'lucide-react';
 import { AppShell } from '@/components/layout/app-shell';
 import { Alert } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
+import { Skeleton } from '@/components/ui/skeleton';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { Textarea } from '@/components/ui/textarea';
 import { Timeline } from '@/components/ui/timeline';
@@ -87,16 +88,33 @@ export function StudentCaseDetail({ caseId }: { caseId: string }) {
       title={caseData ? `${caseData.caseNumber}` : 'Case Details'}
       subtitle={caseData?.summary ?? 'Unified support case tracker'}
       actions={
-        <Button asChild variant="outline" size="sm">
-          <Link href="/student">
-            <ArrowLeft className="h-4 w-4" />
-            My Cases
-          </Link>
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            aria-label="Refresh case"
+            onClick={() => void loadCase()}
+          >
+            <RefreshCw className="h-4 w-4" />
+          </Button>
+          <Button asChild variant="outline" size="sm">
+            <Link href="/student">
+              <ArrowLeft className="h-4 w-4" />
+              My Cases
+            </Link>
+          </Button>
+        </div>
       }
     >
       {loading ? (
-        <div className="p-10 text-center text-sm text-muted-foreground">Loading case details…</div>
+        <div className="grid gap-6 lg:grid-cols-3">
+          <div className="space-y-4 lg:col-span-2">
+            <Skeleton className="h-40 w-full rounded-xl" />
+            <Skeleton className="h-48 w-full rounded-xl" />
+          </div>
+          <Skeleton className="h-72 w-full rounded-xl" />
+        </div>
       ) : !caseData ? (
         <Alert variant="destructive">{error ?? 'Case not found.'}</Alert>
       ) : (

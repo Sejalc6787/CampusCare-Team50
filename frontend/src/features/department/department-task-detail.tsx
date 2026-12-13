@@ -9,6 +9,7 @@ import {
   Lock,
   MessageSquarePlus,
   Play,
+  RefreshCw,
   UserCheck,
 } from 'lucide-react';
 import { AppShell } from '@/components/layout/app-shell';
@@ -19,6 +20,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Dialog } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 import { Select } from '@/components/ui/select';
+import { Skeleton } from '@/components/ui/skeleton';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { Textarea } from '@/components/ui/textarea';
 import { Timeline } from '@/components/ui/timeline';
@@ -98,17 +100,32 @@ export function DepartmentTaskDetail({ taskId }: { taskId: string }) {
       title={task ? `${task.taskNumber} — ${task.title}` : 'Task Workbench'}
       subtitle={task ? `${task.department.name} · Parent Case ${task.case.caseNumber}` : undefined}
       actions={
-        <Button asChild variant="outline" size="sm">
-          <Link href="/department">
-            <ArrowLeft className="h-4 w-4" />
-            Back to Queue
-          </Link>
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            aria-label="Refresh task"
+            onClick={() => void loadAll()}
+          >
+            <RefreshCw className="h-4 w-4" />
+          </Button>
+          <Button asChild variant="outline" size="sm">
+            <Link href="/department">
+              <ArrowLeft className="h-4 w-4" />
+              Back to Queue
+            </Link>
+          </Button>
+        </div>
       }
     >
       {loading ? (
-        <div className="p-10 text-center text-sm text-muted-foreground">
-          Loading task workbench…
+        <div className="space-y-6">
+          <Skeleton className="h-40 w-full rounded-xl" />
+          <div className="grid gap-6 lg:grid-cols-3">
+            <Skeleton className="h-64 w-full rounded-xl lg:col-span-2" />
+            <Skeleton className="h-64 w-full rounded-xl" />
+          </div>
         </div>
       ) : !task ? (
         <Alert variant="destructive">{error ?? 'Task not found.'}</Alert>
