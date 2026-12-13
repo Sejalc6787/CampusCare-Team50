@@ -95,7 +95,7 @@ function formatRoleAuthError(err: unknown): string {
 }
 
 export function RoleAuthPortal({ initialMode = 'login' }: { initialMode?: 'login' | 'register' }) {
-  const { user, loading, login, register } = useAuth();
+  const { user, loading, login, register, logout } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -124,11 +124,13 @@ export function RoleAuthPortal({ initialMode = 'login' }: { initialMode?: 'login
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const isDifferentActiveSession = Boolean(!loading && user && roleParam && user.role !== roleParam);
+
   useEffect(() => {
-    if (!loading && user) {
+    if (!loading && user && !isDifferentActiveSession) {
       router.replace(roleHomePath(user.role));
     }
-  }, [user, loading, router]);
+  }, [user, loading, isDifferentActiveSession, router]);
 
   useEffect(() => {
     if (roleParam) {
@@ -219,7 +221,34 @@ export function RoleAuthPortal({ initialMode = 'login' }: { initialMode?: 'login
           </Alert>
         )}
 
-        {!activeMeta ? (
+        {isDifferentActiveSession && user ? (
+          <Card className="mx-auto max-w-md shadow-sm">
+            <CardHeader>
+              <CardTitle className="text-lg">Already Signed In</CardTitle>
+              <CardDescription>
+                You are currently signed in as <strong>{user.name}</strong> ({roleLabel(user.role)}
+                ). To access the <strong>{roleParam ? roleLabel(roleParam) : ''}</strong> portal,
+                sign out first.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                variant="destructive"
+                onClick={() => void logout()}
+              >
+                Sign Out &amp; Switch Role
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => router.replace(roleHomePath(user.role))}
+              >
+                Go to {roleLabel(user.role)} Dashboard
+              </Button>
+            </CardContent>
+          </Card>
+        ) : !activeMeta ? (
           /* Step 1: Role Selection */
           <Card className="shadow-sm">
             <CardHeader className="space-y-1.5 text-center">
