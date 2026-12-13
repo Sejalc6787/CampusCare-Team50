@@ -1,65 +1,145 @@
+'use client';
+
+import Link from 'next/link';
+import { ArrowRight, Building2, FolderKanban, GraduationCap, ShieldCheck } from 'lucide-react';
 import { ApiHealthStatus } from '@/components/api-health-status';
 import { Badge } from '@/components/ui/badge';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { useAuth } from '@/context/auth-context';
+import { roleHomePath, roleLabel } from '@/lib/format';
 
-const PLATFORM_ROLES = [
+const PORTALS = [
   {
-    name: 'Student',
-    summary: 'Submit support requests and track consolidated case progress.',
+    name: 'Student Portal',
+    icon: GraduationCap,
+    summary:
+      'Submit a unified support request once, message your coordinator, and track cross-department progress without repeating your story.',
   },
   {
-    name: 'Coordinator',
-    summary: 'Own accepted parent cases and orchestrate linked department tasks.',
+    name: 'Coordinator Workbench',
+    icon: FolderKanban,
+    summary:
+      'Review incoming student cases, own the full support journey, dispatch department tasks, and coordinate resolution.',
   },
   {
-    name: 'Department Staff',
-    summary: 'Resolve department-scoped tasks with strict access boundaries.',
+    name: 'Department Queue',
+    icon: Building2,
+    summary:
+      'Claim and complete department-scoped tasks with visibility into shared case context while protecting sensitive records.',
   },
   {
-    name: 'Super Admin',
-    summary: 'Oversee university-wide operations, departments, analytics, and audit logs.',
+    name: 'Super Admin Console',
+    icon: ShieldCheck,
+    summary:
+      'Manage departments, staff memberships, coordinator scopes, operational metrics, and university-wide audit logs.',
   },
 ] as const;
 
 export default function HomePage() {
+  const { user, loading } = useAuth();
+
   return (
-    <main className="mx-auto flex min-h-screen max-w-4xl flex-col justify-center gap-8 px-6 py-16">
-      <section className="space-y-4">
-        <Badge variant="secondary">Track 03 · Joined-Up Case Management</Badge>
-        <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">CampusCare</h1>
-        <p className="max-w-2xl text-base text-muted-foreground sm:text-lg">
-          Unified Campus Case Management Platform. One parent case per student support journey,
-          coordinated across university departments through linked child tasks.
-        </p>
-      </section>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Initialization Status</CardTitle>
-          <CardDescription>
-            The monorepo foundation is ready. Feature modules will be implemented in upcoming phases
-            against the specifications in <code className="font-mono">docs/</code>.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          <ApiHealthStatus />
-
-          <div className="grid gap-4 sm:grid-cols-2">
-            {PLATFORM_ROLES.map((role) => (
-              <div key={role.name} className="rounded-lg border p-4">
-                <h2 className="text-sm font-semibold">{role.name}</h2>
-                <p className="mt-1 text-xs text-muted-foreground">{role.summary}</p>
-              </div>
-            ))}
+    <div className="min-h-screen bg-background">
+      <header className="border-b bg-card">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
+          <div className="flex items-center gap-2.5">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground">
+              CC
+            </div>
+            <span className="text-base font-bold tracking-tight">CampusCare</span>
           </div>
-        </CardContent>
-      </Card>
-    </main>
+
+          <div className="flex items-center gap-2">
+            {!loading && user ? (
+              <Button asChild size="sm">
+                <Link href={roleHomePath(user.role)}>
+                  Open {roleLabel(user.role)} Dashboard
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+              </Button>
+            ) : (
+              <>
+                <Button asChild variant="ghost" size="sm">
+                  <Link href="/login">Sign In</Link>
+                </Button>
+                <Button asChild size="sm">
+                  <Link href="/register">Student Registration</Link>
+                </Button>
+              </>
+            )}
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto flex max-w-6xl flex-col gap-10 px-4 py-12 sm:px-6 sm:py-16">
+        <section className="space-y-5">
+          <Badge variant="secondary">Track 03 · Joined-Up Case Management</Badge>
+          <h1 className="max-w-3xl text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
+            Unified Campus Support, Coordinated Around Every Student
+          </h1>
+          <p className="max-w-2xl text-base text-muted-foreground sm:text-lg">
+            One parent case per student support journey, coordinated across Academic, Financial,
+            Career, Welfare, and Counselling teams with strict role-based privacy boundaries.
+          </p>
+
+          <div className="flex flex-wrap gap-3 pt-2">
+            {!loading && user ? (
+              <Button asChild size="lg">
+                <Link href={roleHomePath(user.role)}>
+                  Go to My Workspace
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
+              </Button>
+            ) : (
+              <>
+                <Button asChild size="lg">
+                  <Link href="/login">
+                    Sign In to CampusCare
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                </Button>
+                <Button asChild variant="outline" size="lg">
+                  <Link href="/register">Create Student Account</Link>
+                </Button>
+              </>
+            )}
+          </div>
+        </section>
+
+        <section className="grid gap-4 sm:grid-cols-2">
+          {PORTALS.map((portal) => {
+            const Icon = portal.icon;
+            return (
+              <Card key={portal.name}>
+                <CardHeader className="flex flex-row items-start gap-3 space-y-0">
+                  <div className="rounded-lg bg-accent p-2.5 text-accent-foreground">
+                    <Icon className="h-5 w-5" />
+                  </div>
+                  <div>
+                    <CardTitle className="text-base">{portal.name}</CardTitle>
+                    <CardDescription className="mt-1.5 leading-relaxed">
+                      {portal.summary}
+                    </CardDescription>
+                  </div>
+                </CardHeader>
+              </Card>
+            );
+          })}
+        </section>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">System Connectivity</CardTitle>
+            <CardDescription>
+              Live health status of the CampusCare REST API and PostgreSQL database.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <ApiHealthStatus />
+          </CardContent>
+        </Card>
+      </main>
+    </div>
   );
 }
