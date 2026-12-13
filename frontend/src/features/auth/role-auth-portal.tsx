@@ -195,8 +195,7 @@ export function RoleAuthPortal({ initialMode = 'login' }: { initialMode?: 'login
     }
   };
 
-const CAMPUS_BACKDROP_IMG =
-  'https://lh3.googleusercontent.com/aida/ALJJyrAPLH9HITSjrXPi3kaKGcLBEWCN7lDqoZnagGWzZKnfsb5OH0FL-951-xJ1oCmYSU0K6075OypfPbazc7mQoS13iQGO-i3ozb5NB1aUxhHvuwE13EAKdb0UxvVnvUGrmfiKvKfWBPEKqd58lNUdnVocB85DSxsj8ZgqMSm-5xXmqrappE_lwurJG7tYRJdHgdrRIfxUI0OO6ZLl53R8dtlaj1IzJJnedXtwfizBO5PWFlH0mVmge9si';
+const CAMPUS_BACKDROP_IMG = '/images/campus-backdrop.jpg';
 
   return (
     <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-gradient-to-b from-[#0284C7] via-[#E0F2FE] to-[#F3F3FE] px-4 py-10">

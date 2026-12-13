@@ -24,14 +24,12 @@ import {
   UserCircle2,
   Users,
 } from 'lucide-react';
-import { ApiHealthStatus } from '@/components/api-health-status';
 import { Button } from '@/components/ui/button';
 import { Card, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { useAuth } from '@/context/auth-context';
 import { roleHomePath, roleLabel } from '@/lib/format';
 
-const CAMPUS_BACKDROP_IMG =
-  'https://lh3.googleusercontent.com/aida/ALJJyrAPLH9HITSjrXPi3kaKGcLBEWCN7lDqoZnagGWzZKnfsb5OH0FL-951-xJ1oCmYSU0K6075OypfPbazc7mQoS13iQGO-i3ozb5NB1aUxhHvuwE13EAKdb0UxvVnvUGrmfiKvKfWBPEKqd58lNUdnVocB85DSxsj8ZgqMSm-5xXmqrappE_lwurJG7tYRJdHgdrRIfxUI0OO6ZLl53R8dtlaj1IzJJnedXtwfizBO5PWFlH0mVmge9si';
+const CAMPUS_BACKDROP_IMG = '/images/campus-backdrop.jpg';
 
 const ARC_BADGES = [
   { title: 'Student Affairs', icon: Users, color: 'text-[#943700]', offset: 'translate-y-7' },
@@ -93,7 +91,7 @@ export default function HomePage() {
         {/* Top Utility Bar */}
         <div className="flex flex-wrap items-center justify-between gap-2 px-6 pb-2 pt-4 sm:px-8">
           <a
-            href="#status"
+            href="#portals"
             className="inline-flex items-center gap-2 rounded-full bg-[#F3F3FE] px-4 py-1.5 text-xs font-semibold text-[#004BC6] transition-colors hover:bg-[#EDEDF9]"
           >
             <Phone className="h-3.5 w-3.5" aria-hidden="true" />
@@ -106,7 +104,7 @@ export default function HomePage() {
               { href: '/login?role=STUDENT', label: 'Student Support', icon: MessageSquare },
               { href: '/login', label: 'Email Support', icon: Mail },
               { href: '/notifications', label: 'Announcements', icon: Megaphone },
-              { href: '#status', label: 'System Status', icon: HelpCircle },
+              { href: '#portals', label: 'Help Center', icon: HelpCircle },
             ].map((ch) => {
               const Icon = ch.icon;
               return (
@@ -171,7 +169,7 @@ export default function HomePage() {
               Coordinators
             </Link>
             <a
-              href="#status"
+              href="#portals"
               className="whitespace-nowrap text-sm font-semibold text-[#191B23] transition-colors hover:text-[#004BC6]"
             >
               Contact Us
@@ -353,16 +351,6 @@ export default function HomePage() {
               );
             })}
           </div>
-        </section>
-
-        <section
-          id="status"
-          className="rounded-[24px] border border-[#EDEDF9] bg-white/95 p-6 shadow-xl backdrop-blur-sm"
-        >
-          <h2 className="mb-3 font-display text-base font-bold text-[#191B23]">
-            System Connectivity
-          </h2>
-          <ApiHealthStatus />
         </section>
       </div>
     </div>
